@@ -317,10 +317,14 @@ class PuzzleViewModel : ViewModel() {
     private fun startTimer() {
         if (timerJob?.isActive == true) return
         timerJob = viewModelScope.launch {
-            while (isActive && !_uiState.value.gameWon) {
+            while (isActive) {
                 delay(1_000)
-                _uiState.update { st ->
-                    if (st.gameWon) st else st.copy(elapsedSeconds = st.elapsedSeconds + 1)
+                val st = _uiState.value
+                // Never count time unless the game is running and not solved.
+                if (!st.gameStarted || st.gameWon) break
+                _uiState.update { cur ->
+                    if (!cur.gameStarted || cur.gameWon) cur
+                    else cur.copy(elapsedSeconds = cur.elapsedSeconds + 1)
                 }
             }
         }

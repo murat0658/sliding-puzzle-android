@@ -1,0 +1,124 @@
+package com.slidingpuzzle.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GameSettingsSheet(
+    gridSize: Int,
+    difficulty: Int,
+    themeIndex: Int,
+    gallerySelected: Boolean,
+    galleryImage: ImageBitmap?,
+    showTileNumbers: Boolean,
+    onDismiss: () -> Unit,
+    onSelect3: () -> Unit,
+    onSelect4: () -> Unit,
+    onEasy: () -> Unit,
+    onNormal: () -> Unit,
+    onHard: () -> Unit,
+    onThemeSelected: (Int) -> Unit,
+    onPickImageClick: () -> Unit,
+    onShowNumbersChange: (Boolean) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+        ) {
+            Text("Puzzle", style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Size",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            GridSizeSection(
+                selectedSize = gridSize,
+                onSelect3 = onSelect3,
+                onSelect4 = onSelect4,
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = "Difficulty",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            DifficultySection(
+                difficulty = difficulty,
+                onEasy = onEasy,
+                onNormal = onNormal,
+                onHard = onHard,
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = "Picture",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ThemePickerRow(
+                selectedThemeIndex = themeIndex,
+                gallerySelected = gallerySelected,
+                galleryImage = galleryImage,
+                onThemeSelected = onThemeSelected,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = onPickImageClick, modifier = Modifier.fillMaxWidth()) {
+                Icon(imageVector = Icons.Rounded.PhotoLibrary, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (gallerySelected) "Change photo" else "Pick a photo")
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Tile numbers", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "Helps match pieces to the picture",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                    )
+                }
+                Switch(
+                    checked = showTileNumbers,
+                    onCheckedChange = onShowNumbersChange,
+                )
+            }
+        }
+    }
+}

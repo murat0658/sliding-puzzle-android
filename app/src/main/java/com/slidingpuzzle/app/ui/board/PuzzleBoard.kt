@@ -1,26 +1,50 @@
 package com.slidingpuzzle.app.ui.board
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
 import com.slidingpuzzle.app.R
 import com.slidingpuzzle.app.presentation.PuzzleUiState
+import kotlin.math.abs
+
+internal fun areAdjacent(a: Int, b: Int, gridSize: Int): Boolean {
+    if (a < 0 || b < 0) return false
+    val ar = a / gridSize
+    val ac = a % gridSize
+    val br = b / gridSize
+    val bc = b % gridSize
+    return (ar == br && abs(ac - bc) == 1) || (ac == bc && abs(ar - br) == 1)
+}
 
 @Composable
 fun PuzzleBoard(
@@ -30,10 +54,8 @@ fun PuzzleBoard(
     modifier: Modifier = Modifier,
 ) {
     val gs = state.gridSize
-    val cells = gs * gs
-    val empty = cells - 1
+    val empty = gs * gs - 1
 
-    // Cache picture resolution at board level (not per tile).
     val builtinPainter: Painter? = if (galleryImage == null) {
         when (state.themeIndex) {
             0 -> painterResource(id = R.drawable.puzzle_cappadocia)
@@ -43,10 +65,11 @@ fun PuzzleBoard(
         }
     } else null
     val proceduralThemeIndex = state.themeIndex - 3
+    val haptics = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         tonalElevation = 2.dp,
         shadowElevation = 6.dp,
         color = MaterialTheme.colorScheme.surface,
@@ -54,36 +77,121 @@ fun PuzzleBoard(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(6.dp),
         ) {
-            val gap = 10.dp
+            val gap = 3.dp
             val tile = (maxWidth - gap * (gs - 1)) / gs
-            Column(
-                verticalArrangement = Arrangement.spacedBy(gap),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                for (r in 0 until gs) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        for (c in 0 until gs) {
-                            val idx = r * gs + c
-                            key(idx) {
-                                val piece = if (idx < state.tiles.size) state.tiles[idx] else empty
-                                if (piece == empty) {
-                                    EmptyTile(modifier = Modifier.size(tile))
+            val boardSide = tile * gs + gap * (gs - 1)
+            val emptyIndex = state.tiles.indexOf(empty).takeIf { it >= 0 } ?: empty
+            val density = LocalDensity.current
+            val stridePx = with(density) { (tile + gap).toPx() }
+            val locked = state.inputLocked
+
+            fun tryMoveAt(index: Int): Boolean {
+                if (locked) return false
+                if (index !in 0 until gs * gs) return false
+                if (!areAdjacent(index, emptyIndex, gs)) return false
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onTileClick(index)
+                return true
+            }
+
+            fun tryMoveFromSwipe(dx: Float, dy: Float): Boolean {
+                val from = when {
+                    abs(dx) > abs(dy) && dx > 0 ->
+                        (emptyIndex - 1).takeIf { emptyIndex % gs != 0 }
+                    abs(dx) > abs(dy) && dx < 0 ->
+                        (emptyIndex + 1).takeIf { emptyIndex % gs != gs - 1 }
+                    dy > 0 ->
+                        (emptyIndex - gs).takeIf { emptyIndex >= gs }
+                    else ->
+                        (emptyIndex + gs).takeIf { emptyIndex < gs * (gs - 1) }
+                } ?: return false
+                return tryMoveAt(from)
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(boardSide)
+                    .pointerInput(state.tiles, gs, emptyIndex, locked) {
+                        if (locked) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            var total = Offset.Zero
+                            var dragged = false
+                            val slop = viewConfiguration.touchSlop
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull() ?: break
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    if (dragged) {
+                                        tryMoveFromSwipe(total.x, total.y)
+                                    } else {
+                                        val col = (down.position.x / stridePx).toInt().coerceIn(0, gs - 1)
+                                        val row = (down.position.y / stridePx).toInt().coerceIn(0, gs - 1)
+                                        tryMoveAt(row * gs + col)
+                                    }
+                                    break
+                                }
+                                if (change.pressed) {
+                                    total += change.positionChange()
+                                    if (total.getDistance() > slop) dragged = true
+                                    change.consume()
                                 } else {
-                                    TileSegment(
-                                        pieceIndex = piece,
-                                        gridSize = gs,
-                                        proceduralThemeIndex = proceduralThemeIndex,
-                                        builtinPainter = builtinPainter,
-                                        galleryImage = galleryImage,
-                                        modifier = Modifier
-                                            .size(tile)
-                                            .clickable { onTileClick(idx) },
-                                    )
+                                    break
                                 }
                             }
                         }
+                    },
+            ) {
+                val emptyRow = emptyIndex / gs
+                val emptyCol = emptyIndex % gs
+                EmptyTile(
+                    modifier = Modifier
+                        .offset(x = (tile + gap) * emptyCol, y = (tile + gap) * emptyRow)
+                        .size(tile),
+                )
+
+                val anim = tween<Dp>(
+                    durationMillis = 180,
+                    easing = FastOutSlowInEasing,
+                )
+                for (piece in 0 until empty) {
+                    key(piece) {
+                        val index = state.tiles.indexOf(piece)
+                        if (index < 0) return@key
+                        val row = index / gs
+                        val col = index % gs
+                        val targetX = (tile + gap) * col
+                        val targetY = (tile + gap) * row
+                        val x by animateDpAsState(targetX, anim, label = "tileX$piece")
+                        val y by animateDpAsState(targetY, anim, label = "tileY$piece")
+                        val movable = !locked && areAdjacent(index, emptyIndex, gs)
+                        TileSegment(
+                            pieceIndex = piece,
+                            gridSize = gs,
+                            proceduralThemeIndex = proceduralThemeIndex,
+                            builtinPainter = builtinPainter,
+                            galleryImage = galleryImage,
+                            showNumber = state.showTileNumbers,
+                            highlighted = movable,
+                            modifier = Modifier
+                                .offset(x = x, y = y)
+                                .size(tile)
+                                .semantics {
+                                    contentDescription = if (movable) {
+                                        "Tile ${piece + 1}, can slide"
+                                    } else {
+                                        "Tile ${piece + 1}"
+                                    }
+                                    if (movable) {
+                                        onClick(label = "Slide") {
+                                            tryMoveAt(index)
+                                            true
+                                        }
+                                    }
+                                },
+                        )
                     }
                 }
             }

@@ -1,18 +1,21 @@
 package com.slidingpuzzle.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,58 +25,69 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun GameHeaderBar(
     solveEnabled: Boolean,
-    showCancel: Boolean,
+    showStop: Boolean,
     onSolveClick: () -> Unit,
-    onCancelClick: () -> Unit,
-    onPickImageClick: () -> Unit,
+    onStopClick: () -> Unit,
     onNewGameClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onPeekClick: () -> Unit,
+    referencePreview: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "Slide",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilledTonalIconButton(onClick = onPickImageClick) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Slide",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            Surface(
+                onClick = onPeekClick,
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(10.dp),
+                tonalElevation = 2.dp,
+                shadowElevation = 2.dp,
+            ) {
+                referencePreview()
+            }
+            FilledTonalIconButton(onClick = onSettingsClick) {
                 Icon(
-                    imageVector = Icons.Rounded.PhotoLibrary,
-                    contentDescription = "Pick photo",
-                    modifier = Modifier.size(24.dp),
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = "Puzzle settings",
                 )
             }
-            if (showCancel) {
-                FilledTonalIconButton(onClick = onCancelClick) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Cancel solving",
-                        modifier = Modifier.size(24.dp),
-                    )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(
+                onClick = onNewGameClick,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("New puzzle")
+            }
+            if (showStop) {
+                FilledTonalButton(
+                    onClick = onStopClick,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Stop")
                 }
             } else {
-                FilledTonalIconButton(
+                Button(
                     onClick = onSolveClick,
                     enabled = solveEnabled,
+                    modifier = Modifier.weight(1f),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Solve puzzle",
-                        modifier = Modifier.size(24.dp),
-                    )
+                    Text("Solve")
                 }
-            }
-            IconButton(onClick = onNewGameClick) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Shuffle new puzzle",
-                    tint = MaterialTheme.colorScheme.primary,
-                )
             }
         }
     }

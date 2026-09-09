@@ -14,10 +14,17 @@ data class PuzzleUiState(
     val lastScore: Int? = null,
     val lastStars: Int? = null,
     val isAutoSolving: Boolean = false,
+    val isReplaying: Boolean = false,
+    val solvedByAutoSolve: Boolean = false,
+    val showTileNumbers: Boolean = true,
     val solveElapsedMs: Long = 0,
     val solveExpandedNodes: Long = 0,
     val solveHint: String? = null,
     val showHardSolveDialog: Boolean = false,
     val hardSolveDialogSeen: Boolean = false,
     val solverMessage: String? = null,
-)
+) {
+    val inputLocked: Boolean get() = gameWon || isAutoSolving || isReplaying
+
+    val isInProgress: Boolean get() = gameStarted && !gameWon && moves > 0
+}

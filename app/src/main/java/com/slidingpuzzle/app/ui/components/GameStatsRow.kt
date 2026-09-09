@@ -1,17 +1,10 @@
 package com.slidingpuzzle.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,60 +22,45 @@ fun GameStatsRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatChip(
-            contentDescription = "Moves: $moves",
-            icon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.CompareArrows,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
+        StatBlock(
+            label = "Moves",
             value = moves.toString(),
+            contentDescription = "Moves: $moves",
+            modifier = Modifier.weight(1f),
         )
-        StatChip(
-            contentDescription = "Elapsed time: ${formatElapsedGameTime(elapsedSeconds)}",
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Schedule,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
+        StatBlock(
+            label = "Time",
             value = formatElapsedGameTime(elapsedSeconds),
+            contentDescription = "Elapsed time: ${formatElapsedGameTime(elapsedSeconds)}",
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun StatChip(
-    contentDescription: String,
-    icon: @Composable () -> Unit,
+private fun StatBlock(
+    label: String,
     value: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = Modifier
-            .width(132.dp)
-            .semantics { this.contentDescription = contentDescription },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    Column(
+        modifier = modifier.semantics { this.contentDescription = contentDescription },
+        horizontalAlignment = Alignment.Start,
     ) {
-        Row(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            icon()
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

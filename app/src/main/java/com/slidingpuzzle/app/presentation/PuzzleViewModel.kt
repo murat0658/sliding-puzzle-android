@@ -1,5 +1,6 @@
 package com.slidingpuzzle.app.presentation
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.slidingpuzzle.app.game.PuzzleGame
@@ -7,6 +8,7 @@ import com.slidingpuzzle.app.game.PuzzleSolver
 import com.slidingpuzzle.app.game.ScoreCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,9 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
-import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicLong
 
 class PuzzleViewModel : ViewModel() {
@@ -40,15 +40,15 @@ class PuzzleViewModel : ViewModel() {
         timerJob?.cancel()
         solveJob?.cancel()
         solveStatsJob?.cancel()
-        val diff = _uiState.value.difficulty
+        val previous = _uiState.value
+        val diff = previous.difficulty
         game.reset(gridSize = gridSize, difficulty = diff)
         gameStartState = game.copyState()
         moveHistory.clear()
-        val keepGallery = _uiState.value.galleryImageUri
         _uiState.value = PuzzleUiState(
             gridSize = gridSize,
             themeIndex = themeIndex,
-            galleryImageUri = keepGallery,
+            galleryImageUri = previous.galleryImageUri,
             difficulty = diff,
             tiles = game.tilesSnapshot(),
             moves = 0,
@@ -59,6 +59,9 @@ class PuzzleViewModel : ViewModel() {
             lastScore = null,
             lastStars = null,
             isAutoSolving = false,
+            isReplaying = false,
+            solvedByAutoSolve = false,
+            showTileNumbers = previous.showTileNumbers,
             solveElapsedMs = 0,
             solveExpandedNodes = 0,
             solveHint = null,
@@ -84,9 +87,8 @@ class PuzzleViewModel : ViewModel() {
 
     fun setTheme(index: Int) {
         val clamped = index.coerceIn(0, PuzzleThemes.COUNT - 1)
-        if (clamped != _uiState.value.themeIndex) {
-            _uiState.update { it.copy(galleryImageUri = null) }
-            newGame(gridSize = _uiState.value.gridSize, themeIndex = clamped)
+        if (clamped != _uiState.value.themeIndex || _uiState.value.galleryImageUri != null) {
+            _uiState.update { it.copy(themeIndex = clamped, galleryImageUri = null) }
         }
     }
 
@@ -95,8 +97,8 @@ class PuzzleViewModel : ViewModel() {
         _uiState.update { it.copy(galleryImageUri = uriString) }
     }
 
-    fun clearGalleryImage() {
-        _uiState.update { it.copy(galleryImageUri = null) }
+    fun setShowTileNumbers(show: Boolean) {
+        _uiState.update { it.copy(showTileNumbers = show) }
     }
 
     fun dismissWin() {
@@ -109,7 +111,7 @@ class PuzzleViewModel : ViewModel() {
 
     fun onTileClick(index: Int) {
         val s = _uiState.value
-        if (s.gameWon || s.isAutoSolving) return
+        if (s.inputLocked) return
         if (!game.tryMove(index)) return
         moveHistory.add(index)
 
@@ -127,19 +129,21 @@ class PuzzleViewModel : ViewModel() {
         }
 
         if (wasIdle && !won) startTimer()
-        if (won) onSolved(s.gridSize, newMoves)
+        if (won) onSolved(s.gridSize, newMoves, fromAutoSolve = false)
     }
 
     fun startAutoSolve() {
         val s = _uiState.value
-        if (s.gameWon || s.isAutoSolving) return
+        if (s.gameWon || s.isAutoSolving || s.isReplaying) return
 
         solveJob?.cancel()
         solveStatsJob?.cancel()
+        timerJob?.cancel()
         solveJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isAutoSolving = true,
+                    isReplaying = false,
                     solverMessage = null,
                     solveElapsedMs = 0,
                     solveExpandedNodes = 0,
@@ -168,7 +172,7 @@ class PuzzleViewModel : ViewModel() {
                     val hint = if (_uiState.value.gridSize >= 4) {
                         when {
                             elapsed >= 10_000 && (n >= 2_000_000L || nodesPerSec < 20_000.0) ->
-                                "Hard board. Consider Easy or Cancel."
+                                "This shuffle is taking a while. You can keep waiting, try an easier puzzle, or stop."
                             else -> null
                         }
                     } else null
@@ -196,18 +200,18 @@ class PuzzleViewModel : ViewModel() {
             }
 
             if (path == null) {
-                // Cancelled by user (or job cancelled). Don't show a message.
                 _uiState.update { it.copy(isAutoSolving = false) }
                 solveStatsJob?.cancel()
+                resumeTimerIfNeeded()
                 return@launch
             }
             if (path.isEmpty()) {
                 _uiState.update { it.copy(isAutoSolving = false) }
                 solveStatsJob?.cancel()
+                resumeTimerIfNeeded()
                 return@launch
             }
 
-            var started = _uiState.value.gameStarted
             for (idx in path) {
                 if (!isActive) break
                 delay(220L)
@@ -223,12 +227,8 @@ class PuzzleViewModel : ViewModel() {
                         gameWon = won,
                     )
                 }
-                if (!started && !won) {
-                    startTimer()
-                    started = true
-                }
                 if (won) {
-                    onSolved(_uiState.value.gridSize, newMoves)
+                    onSolved(_uiState.value.gridSize, newMoves, fromAutoSolve = true)
                     break
                 }
             }
@@ -238,16 +238,21 @@ class PuzzleViewModel : ViewModel() {
     }
 
     fun cancelAutoSolve() {
+        val shouldResume = !_uiState.value.isReplaying &&
+            _uiState.value.gameStarted &&
+            !_uiState.value.gameWon
         solveJob?.cancel()
         solveStatsJob?.cancel()
         _uiState.update {
             it.copy(
                 isAutoSolving = false,
+                isReplaying = false,
                 solveHint = null,
                 showHardSolveDialog = false,
                 hardSolveDialogSeen = false,
             )
         }
+        if (shouldResume) startTimer()
     }
 
     fun replayLastSolve() {
@@ -258,7 +263,6 @@ class PuzzleViewModel : ViewModel() {
         solveJob?.cancel()
         solveStatsJob?.cancel()
 
-        // Reset board to the game start, then replay moves slowly.
         game.loadState(gameStartState.copyOf())
         _uiState.update {
             it.copy(
@@ -268,12 +272,12 @@ class PuzzleViewModel : ViewModel() {
                 gameStarted = false,
                 gameWon = false,
                 showWinOverlay = false,
+                isReplaying = true,
+                isAutoSolving = false,
             )
         }
 
         solveJob = viewModelScope.launch {
-            // Use isAutoSolving flag to disable input during replay.
-            _uiState.update { it.copy(isAutoSolving = true) }
             for (idx in history) {
                 if (!isActive) break
                 delay(260L)
@@ -289,9 +293,12 @@ class PuzzleViewModel : ViewModel() {
                     )
                 }
             }
-            _uiState.update { it.copy(isAutoSolving = false) }
-            if (game.isSolved()) {
-                onSolved(_uiState.value.gridSize, _uiState.value.moves)
+            _uiState.update {
+                it.copy(
+                    isReplaying = false,
+                    isAutoSolving = false,
+                    gameWon = game.isSolved(),
+                )
             }
         }
     }
@@ -300,7 +307,7 @@ class PuzzleViewModel : ViewModel() {
         _uiState.update { it.copy(showHardSolveDialog = false, hardSolveDialogSeen = true) }
     }
 
-    private fun onSolved(gridSize: Int, totalMoves: Int) {
+    private fun onSolved(gridSize: Int, totalMoves: Int, fromAutoSolve: Boolean) {
         timerJob?.cancel()
         val secs = _uiState.value.elapsedSeconds
         val score = ScoreCalculator.compute(gridSize, totalMoves, secs)
@@ -310,7 +317,16 @@ class PuzzleViewModel : ViewModel() {
                 showWinOverlay = true,
                 lastScore = score,
                 lastStars = stars,
+                solvedByAutoSolve = fromAutoSolve,
+                isAutoSolving = false,
             )
+        }
+    }
+
+    private fun resumeTimerIfNeeded() {
+        val st = _uiState.value
+        if (st.gameStarted && !st.gameWon && !st.isAutoSolving && !st.isReplaying) {
+            startTimer()
         }
     }
 
@@ -320,10 +336,9 @@ class PuzzleViewModel : ViewModel() {
             while (isActive) {
                 delay(1_000)
                 val st = _uiState.value
-                // Never count time unless the game is running and not solved.
-                if (!st.gameStarted || st.gameWon) break
+                if (!st.gameStarted || st.gameWon || st.isAutoSolving || st.isReplaying) break
                 _uiState.update { cur ->
-                    if (!cur.gameStarted || cur.gameWon) cur
+                    if (!cur.gameStarted || cur.gameWon || cur.isAutoSolving || cur.isReplaying) cur
                     else cur.copy(elapsedSeconds = cur.elapsedSeconds + 1)
                 }
             }

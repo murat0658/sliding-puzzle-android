@@ -1,12 +1,25 @@
 package com.slidingpuzzle.app.ui.dialogs
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.slidingpuzzle.app.ui.util.formatElapsedGameTime
 
 @Composable
@@ -16,36 +29,71 @@ fun WinDialog(
     moves: Int,
     seconds: Long,
     gridSize: Int,
+    solvedByAutoSolve: Boolean,
     onDismiss: () -> Unit,
     onReplay: () -> Unit,
     onPlayAgain: () -> Unit,
 ) {
-    val starLine = "★".repeat(stars) + "☆".repeat(3 - stars)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(starLine, style = MaterialTheme.typography.headlineSmall) },
+        title = {
+            Text(if (solvedByAutoSolve) "Solved for you" else "Puzzle complete")
+        },
         text = {
             Column {
-                Text(
-                    text = "$score · ${gridSize}×${gridSize} · $moves · ${formatElapsedGameTime(seconds)}",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                if (solvedByAutoSolve) {
+                    Text(
+                        text = "The solver finished this puzzle. Start a new one whenever you like.",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                } else {
+                    StarRow(stars = stars)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ResultLine(label = "Score", value = score.toString())
+                    ResultLine(label = "Board", value = "${gridSize}×$gridSize")
+                    ResultLine(label = "Moves", value = moves.toString())
+                    ResultLine(label = "Time", value = formatElapsedGameTime(seconds))
+                }
             }
         },
         confirmButton = {
-            Button(
-                onClick = onPlayAgain,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) { Text("Again") }
+            Button(onClick = onPlayAgain) { Text("Play again") }
         },
         dismissButton = {
-            Column {
-                Button(onClick = onReplay) { Text("Replay") }
-                Button(onClick = onDismiss) { Text("Close") }
+            Row(horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onReplay) { Text("Watch replay") }
+                TextButton(onClick = onDismiss) { Text("Close") }
             }
         },
     )
+}
+
+@Composable
+private fun StarRow(stars: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { i ->
+            Icon(
+                imageVector = if (i < stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(28.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyLarge)
+    }
 }

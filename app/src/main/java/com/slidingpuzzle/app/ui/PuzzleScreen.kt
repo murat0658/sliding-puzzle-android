@@ -1,15 +1,18 @@
 package com.slidingpuzzle.app.ui
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +51,7 @@ import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.components.GameStatsRow
 import com.slidingpuzzle.app.ui.components.SolvingIndicator
 import com.slidingpuzzle.app.ui.dialogs.ConfirmNewGameDialog
+import com.slidingpuzzle.app.ui.dialogs.IntroDialog
 import com.slidingpuzzle.app.ui.dialogs.SolverMessageDialog
 import com.slidingpuzzle.app.ui.dialogs.WinDialog
 import kotlinx.coroutines.Dispatchers
@@ -62,11 +67,22 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
     var showPeek by remember { mutableStateOf(false) }
     var pendingReset by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) viewModel.setGalleryImage(uri.toString())
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        viewModel.setGalleryImage(uri.toString())
     }
 
-    val galleryBitmap: ImageBitmap? = rememberGalleryBitmap(context, state.galleryImageUri)
+    val galleryBitmap: ImageBitmap? = rememberGalleryBitmap(
+        context = context,
+        uriString = state.galleryImageUri,
+        onInvalid = { viewModel.clearGalleryImage() },
+    )
 
     fun requestNewGame(action: () -> Unit) {
         if (state.isInProgress) {
@@ -76,75 +92,127 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         }
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        GameHeaderBar(
-            solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
-            showStop = state.isAutoSolving || state.isReplaying,
-            onSolveClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.startAutoSolve()
-            },
-            onStopClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.cancelAutoSolve()
-            },
-            onNewGameClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                requestNewGame {
-                    viewModel.newGame(state.gridSize, state.themeIndex)
-                }
-            },
-            onSettingsClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                showSettings = true
-            },
-            onPeekClick = { showPeek = true },
-            referencePreview = {
-                PuzzleCompleteImage(
-                    themeIndex = state.themeIndex,
-                    galleryImage = galleryBitmap,
-                    modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 10.dp,
-                    contentDescription = "Show completed picture",
-                )
-            },
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (state.isAutoSolving) {
-            SolvingIndicator(
-                visible = true,
-                elapsedMs = state.solveElapsedMs,
-            )
-        } else {
-            GameStatsRow(
-                moves = state.moves,
-                elapsedSeconds = state.elapsedSeconds,
+        val landscape = maxWidth > maxHeight + 24.dp
+        val landscapeBoard = minOf(maxHeight, maxWidth * 0.52f)
+        val header: @Composable () -> Unit = {
+            GameHeaderBar(
+                solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
+                showStop = state.isAutoSolving || state.isReplaying,
+                undoEnabled = state.canUndo,
+                onSolveClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.startAutoSolve()
+                },
+                onStopClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.cancelAutoSolve()
+                },
+                onNewGameClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    requestNewGame {
+                        viewModel.newGame(state.gridSize, state.themeIndex)
+                    }
+                },
+                onUndoClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.undo()
+                },
+                onSettingsClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showSettings = true
+                },
+                onPeekClick = { showPeek = true },
+                referencePreview = {
+                    PuzzleCompleteImage(
+                        themeIndex = state.themeIndex,
+                        galleryImage = galleryBitmap,
+                        modifier = Modifier.fillMaxSize(),
+                        cornerRadius = 10.dp,
+                        contentDescription = null,
+                    )
+                },
             )
         }
+        val stats: @Composable () -> Unit = {
+            if (state.isAutoSolving) {
+                SolvingIndicator(visible = true, elapsedMs = state.solveElapsedMs)
+            } else {
+                GameStatsRow(moves = state.moves, elapsedSeconds = state.elapsedSeconds)
+            }
+        }
+        val postWin: @Composable () -> Unit = {
+            if (state.gameWon && !state.showWinOverlay) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = { viewModel.newGame(state.gridSize, state.themeIndex) },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Play again") }
+                    if (state.canReplay) {
+                        TextButton(onClick = { viewModel.replayLastSolve() }) {
+                            Text("Watch replay")
+                        }
+                    }
+                }
+            }
+        }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-        ) {
-            val side = minOf(maxWidth, maxHeight)
-            PuzzleBoard(
-                state = state,
-                galleryImage = galleryBitmap,
-                onTileClick = { idx -> viewModel.onTileClick(idx) },
-                modifier = Modifier
-                    .size(side)
-                    .align(Alignment.Center),
-            )
+        if (landscape) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(end = 12.dp),
+                ) {
+                    header()
+                    Spacer(modifier = Modifier.height(8.dp))
+                    stats()
+                    Spacer(modifier = Modifier.weight(1f))
+                    postWin()
+                }
+                PuzzleBoard(
+                    state = state,
+                    galleryImage = galleryBitmap,
+                    onTileClick = { idx -> viewModel.onTileClick(idx) },
+                    modifier = Modifier.size(landscapeBoard),
+                )
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                header()
+                Spacer(modifier = Modifier.height(8.dp))
+                stats()
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                ) {
+                    val side = minOf(maxWidth, maxHeight)
+                    PuzzleBoard(
+                        state = state,
+                        galleryImage = galleryBitmap,
+                        onTileClick = { idx -> viewModel.onTileClick(idx) },
+                        modifier = Modifier
+                            .size(side)
+                            .align(Alignment.Center),
+                    )
+                }
+                postWin()
+            }
         }
     }
 
@@ -192,9 +260,8 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 viewModel.setTheme(i)
             },
-            onPickImageClick = {
-                picker.launch("image/*")
-            },
+            onPickImageClick = { picker.launch(arrayOf("image/*")) },
+            onClearGalleryClick = { viewModel.clearGalleryImage() },
             onShowNumbersChange = { viewModel.setShowTileNumbers(it) },
             onShowMoveHintsChange = { viewModel.setShowMoveHints(it) },
         )
@@ -236,6 +303,10 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             },
             onDismiss = { pendingReset = null },
         )
+    }
+
+    if (state.showIntro) {
+        IntroDialog(onDismiss = { viewModel.dismissIntro() })
     }
 
     val solverMsg = state.solverMessage
@@ -297,7 +368,11 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
 }
 
 @Composable
-private fun rememberGalleryBitmap(context: android.content.Context, uriString: String?): ImageBitmap? {
+private fun rememberGalleryBitmap(
+    context: android.content.Context,
+    uriString: String?,
+    onInvalid: () -> Unit,
+): ImageBitmap? {
     val s = uriString ?: return null
     val state = produceState<ImageBitmap?>(initialValue = GalleryImageCache.get(s), key1 = s) {
         val cached = GalleryImageCache.get(s)
@@ -305,9 +380,17 @@ private fun rememberGalleryBitmap(context: android.content.Context, uriString: S
             value = cached
             return@produceState
         }
-        val uri = runCatching { Uri.parse(s) }.getOrNull() ?: return@produceState
+        val uri = runCatching { Uri.parse(s) }.getOrNull()
+        if (uri == null) {
+            onInvalid()
+            return@produceState
+        }
         val bmp = withContext(Dispatchers.IO) {
             GalleryImageCache.decode(context, uri)
+        }
+        if (bmp == null) {
+            onInvalid()
+            return@produceState
         }
         GalleryImageCache.put(s, bmp)
         value = bmp

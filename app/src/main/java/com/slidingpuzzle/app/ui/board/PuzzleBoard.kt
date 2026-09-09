@@ -85,6 +85,7 @@ fun PuzzleBoard(
             val emptyIndex = state.tiles.indexOf(empty).takeIf { it >= 0 } ?: empty
             val density = LocalDensity.current
             val stridePx = with(density) { (tile + gap).toPx() }
+            val swipeMinPx = with(density) { 28.dp.toPx() }
             val locked = state.inputLocked
 
             fun tryMoveAt(index: Int): Boolean {
@@ -96,8 +97,8 @@ fun PuzzleBoard(
                 return true
             }
 
-            fun tryMoveFromSwipe(dx: Float, dy: Float): Boolean {
-                val from = when {
+            fun swipeTileIndex(dx: Float, dy: Float): Int? {
+                return when {
                     abs(dx) > abs(dy) && dx > 0 ->
                         (emptyIndex - 1).takeIf { emptyIndex % gs != 0 }
                     abs(dx) > abs(dy) && dx < 0 ->
@@ -106,8 +107,13 @@ fun PuzzleBoard(
                         (emptyIndex - gs).takeIf { emptyIndex >= gs }
                     else ->
                         (emptyIndex + gs).takeIf { emptyIndex < gs * (gs - 1) }
-                } ?: return false
-                return tryMoveAt(from)
+                }
+            }
+
+            fun cellAt(x: Float, y: Float): Int {
+                val col = (x / stridePx).toInt().coerceIn(0, gs - 1)
+                val row = (y / stridePx).toInt().coerceIn(0, gs - 1)
+                return row * gs + col
             }
 
             Box(
@@ -117,19 +123,21 @@ fun PuzzleBoard(
                         if (locked) return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown()
+                            val downIndex = cellAt(down.position.x, down.position.y)
                             var total = Offset.Zero
                             var dragged = false
-                            val slop = viewConfiguration.touchSlop
+                            val slop = maxOf(viewConfiguration.touchSlop * 2f, swipeMinPx)
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull() ?: break
                                 if (change.changedToUpIgnoreConsumed()) {
                                     if (dragged) {
-                                        tryMoveFromSwipe(total.x, total.y)
+                                        val intended = swipeTileIndex(total.x, total.y)
+                                        if (intended != null && (downIndex == intended || downIndex == emptyIndex)) {
+                                            tryMoveAt(intended)
+                                        }
                                     } else {
-                                        val col = (down.position.x / stridePx).toInt().coerceIn(0, gs - 1)
-                                        val row = (down.position.y / stridePx).toInt().coerceIn(0, gs - 1)
-                                        tryMoveAt(row * gs + col)
+                                        tryMoveAt(downIndex)
                                     }
                                     break
                                 }
@@ -171,7 +179,6 @@ fun PuzzleBoard(
                             state.showMoveHints &&
                             state.hintMoveIndex != null &&
                             index == state.hintMoveIndex
-                        val highlighted = movable && (!state.showMoveHints || state.hintMoveIndex == null || isHint)
                         TileSegment(
                             pieceIndex = piece,
                             gridSize = gs,
@@ -179,7 +186,7 @@ fun PuzzleBoard(
                             builtinPainter = builtinPainter,
                             galleryImage = galleryImage,
                             showNumber = state.showTileNumbers,
-                            highlighted = highlighted && !isHint,
+                            highlighted = movable && !isHint,
                             isHint = isHint,
                             hintDirection = if (isHint) hintDirection(index, emptyIndex, gs) else null,
                             modifier = Modifier

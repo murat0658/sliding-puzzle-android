@@ -19,6 +19,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slidingpuzzle.app.ui.util.formatElapsedGameTime
 
@@ -53,6 +55,12 @@ fun WinDialog(
                     ResultLine(label = "Board", value = "${gridSize}×$gridSize")
                     ResultLine(label = "Moves", value = moves.toString())
                     ResultLine(label = "Time", value = formatElapsedGameTime(seconds))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Fewer moves and less time give a higher score.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    )
                 }
             }
         },
@@ -70,7 +78,10 @@ fun WinDialog(
 
 @Composable
 private fun StarRow(stars: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.semantics { contentDescription = "$stars of 3 stars" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         repeat(3) { i ->
             Icon(
                 imageVector = if (i < stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,

@@ -42,6 +42,7 @@ fun GameSettingsSheet(
     onHard: () -> Unit,
     onThemeSelected: (Int) -> Unit,
     onPickImageClick: () -> Unit,
+    onClearGalleryClick: () -> Unit,
     onShowNumbersChange: (Boolean) -> Unit,
     onShowMoveHintsChange: (Boolean) -> Unit,
 ) {
@@ -74,6 +75,11 @@ fun GameSettingsSheet(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
+            Text(
+                text = "How far the board is shuffled — not the grid size.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            )
             Spacer(modifier = Modifier.height(8.dp))
             DifficultySection(
                 difficulty = difficulty,
@@ -94,6 +100,7 @@ fun GameSettingsSheet(
                 gallerySelected = gallerySelected,
                 galleryImage = galleryImage,
                 onThemeSelected = onThemeSelected,
+                onClearGallery = onClearGalleryClick,
             )
             Spacer(modifier = Modifier.height(12.dp))
             Button(onClick = onPickImageClick, modifier = Modifier.fillMaxWidth()) {

@@ -25,6 +25,7 @@ fun ThemePickerRow(
     gallerySelected: Boolean,
     galleryImage: ImageBitmap?,
     onThemeSelected: (Int) -> Unit,
+    onClearGallery: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -36,7 +37,7 @@ fun ThemePickerRow(
         if (gallerySelected) {
             FilterChip(
                 selected = true,
-                onClick = { },
+                onClick = onClearGallery,
                 leadingIcon = {
                     if (galleryImage != null) {
                         PuzzleCompleteImage(
@@ -49,7 +50,7 @@ fun ThemePickerRow(
                         )
                     }
                 },
-                label = { Text("Your photo") },
+                label = { Text("Your photo · tap to remove") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,

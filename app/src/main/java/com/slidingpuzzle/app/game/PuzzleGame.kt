@@ -33,9 +33,16 @@ class PuzzleGame {
 
     fun tryMove(index: Int): Boolean = engine.tryMove(index)
 
+    fun emptyIndex(): Int = engine.emptyIndex()
+
     fun tilesSnapshot(): List<Int> = engine.tiles.toList()
 
     fun copyState(): IntArray = engine.copyState()
+
+    fun restore(gridSize: Int, state: IntArray) {
+        engine = PuzzleEngine(gridSize)
+        engine.loadState(state)
+    }
 
     fun loadState(state: IntArray) {
         engine.loadState(state)

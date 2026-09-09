@@ -1,14 +1,29 @@
 package com.slidingpuzzle.app.ui.board
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +40,33 @@ import androidx.compose.ui.unit.sp
 import com.slidingpuzzle.app.ui.artwork.drawPuzzleArtwork
 
 private val TileCorner = RoundedCornerShape(8.dp)
+
+enum class HintDirection { Left, Right, Up, Down }
+
+@Composable
+private fun hintPulseAlpha(): Float {
+    val infinite = rememberInfiniteTransition(label = "hintPulse")
+    val value by infinite.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "hintAlpha",
+    )
+    return value
+}
+
+internal fun hintDirection(fromIndex: Int, emptyIndex: Int, gridSize: Int): HintDirection? {
+    return when {
+        emptyIndex == fromIndex - 1 && fromIndex % gridSize != 0 -> HintDirection.Left
+        emptyIndex == fromIndex + 1 && fromIndex % gridSize != gridSize - 1 -> HintDirection.Right
+        emptyIndex == fromIndex - gridSize -> HintDirection.Up
+        emptyIndex == fromIndex + gridSize -> HintDirection.Down
+        else -> null
+    }
+}
 
 @Composable
 fun EmptyTile(modifier: Modifier = Modifier) {
@@ -56,20 +98,23 @@ fun TileSegment(
     galleryImage: ImageBitmap?,
     showNumber: Boolean,
     highlighted: Boolean,
+    isHint: Boolean,
+    hintDirection: HintDirection?,
     modifier: Modifier = Modifier,
 ) {
     val row = pieceIndex / gridSize
     val col = pieceIndex % gridSize
-    val borderColor = if (highlighted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-    } else {
-        Color.White.copy(alpha = 0.16f)
+    val pulse = if (isHint) hintPulseAlpha() else 1f
+    val borderColor = when {
+        isHint -> MaterialTheme.colorScheme.primary.copy(alpha = pulse)
+        highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+        else -> Color.White.copy(alpha = 0.16f)
     }
     Box(
         modifier = modifier
             .clip(TileCorner)
             .border(
-                width = if (highlighted) 2.dp else 1.dp,
+                width = if (isHint) 3.dp else if (highlighted) 2.dp else 1.dp,
                 color = borderColor,
                 shape = TileCorner,
             ),
@@ -107,6 +152,29 @@ fun TileSegment(
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.labelSmall,
             )
+        }
+        if (isHint && hintDirection != null) {
+            val (alignment, icon) = when (hintDirection) {
+                HintDirection.Left -> Alignment.CenterStart to Icons.Rounded.KeyboardArrowLeft
+                HintDirection.Right -> Alignment.CenterEnd to Icons.Rounded.KeyboardArrowRight
+                HintDirection.Up -> Alignment.TopCenter to Icons.Rounded.KeyboardArrowUp
+                HintDirection.Down -> Alignment.BottomCenter to Icons.Rounded.KeyboardArrowDown
+            }
+            Box(
+                modifier = Modifier
+                    .align(alignment)
+                    .padding(4.dp)
+                    .size(22.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

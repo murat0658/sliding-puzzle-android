@@ -156,6 +156,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             gallerySelected = state.galleryImageUri != null,
             galleryImage = galleryBitmap,
             showTileNumbers = state.showTileNumbers,
+            showMoveHints = state.showMoveHints,
             onDismiss = { showSettings = false },
             onSelect3 = {
                 if (state.gridSize != 3) {
@@ -195,6 +196,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 picker.launch("image/*")
             },
             onShowNumbersChange = { viewModel.setShowTileNumbers(it) },
+            onShowMoveHintsChange = { viewModel.setShowMoveHints(it) },
         )
     }
 

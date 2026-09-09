@@ -28,6 +28,8 @@ class PuzzleViewModel : ViewModel() {
     private var timerJob: Job? = null
     private var solveJob: Job? = null
     private var solveStatsJob: Job? = null
+    private var hintJob: Job? = null
+    private var hintEpoch: Int = 0
 
     private var gameStartState: IntArray = intArrayOf()
     private val moveHistory: MutableList<Int> = ArrayList(512)
@@ -40,6 +42,8 @@ class PuzzleViewModel : ViewModel() {
         timerJob?.cancel()
         solveJob?.cancel()
         solveStatsJob?.cancel()
+        hintJob?.cancel()
+        hintEpoch++
         val previous = _uiState.value
         val diff = previous.difficulty
         game.reset(gridSize = gridSize, difficulty = diff)
@@ -62,6 +66,8 @@ class PuzzleViewModel : ViewModel() {
             isReplaying = false,
             solvedByAutoSolve = false,
             showTileNumbers = previous.showTileNumbers,
+            showMoveHints = previous.showMoveHints,
+            hintMoveIndex = null,
             solveElapsedMs = 0,
             solveExpandedNodes = 0,
             solveHint = null,
@@ -69,6 +75,7 @@ class PuzzleViewModel : ViewModel() {
             hardSolveDialogSeen = false,
             solverMessage = null,
         )
+        refreshHint()
     }
 
     fun setGridSize(size: Int) {
@@ -101,6 +108,11 @@ class PuzzleViewModel : ViewModel() {
         _uiState.update { it.copy(showTileNumbers = show) }
     }
 
+    fun setShowMoveHints(show: Boolean) {
+        _uiState.update { it.copy(showMoveHints = show) }
+        if (show) refreshHint() else clearHint()
+    }
+
     fun dismissWin() {
         _uiState.update { it.copy(showWinOverlay = false) }
     }
@@ -125,11 +137,17 @@ class PuzzleViewModel : ViewModel() {
                 moves = newMoves,
                 gameStarted = true,
                 gameWon = won,
+                hintMoveIndex = if (won) null else it.hintMoveIndex,
             )
         }
 
         if (wasIdle && !won) startTimer()
-        if (won) onSolved(s.gridSize, newMoves, fromAutoSolve = false)
+        if (won) {
+            clearHint()
+            onSolved(s.gridSize, newMoves, fromAutoSolve = false)
+        } else {
+            refreshHint()
+        }
     }
 
     fun startAutoSolve() {
@@ -139,6 +157,7 @@ class PuzzleViewModel : ViewModel() {
         solveJob?.cancel()
         solveStatsJob?.cancel()
         timerJob?.cancel()
+        clearHint()
         solveJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -253,6 +272,7 @@ class PuzzleViewModel : ViewModel() {
             )
         }
         if (shouldResume) startTimer()
+        refreshHint()
     }
 
     fun replayLastSolve() {
@@ -262,6 +282,7 @@ class PuzzleViewModel : ViewModel() {
         timerJob?.cancel()
         solveJob?.cancel()
         solveStatsJob?.cancel()
+        clearHint()
 
         game.loadState(gameStartState.copyOf())
         _uiState.update {
@@ -305,6 +326,38 @@ class PuzzleViewModel : ViewModel() {
 
     fun dismissHardSolveDialog() {
         _uiState.update { it.copy(showHardSolveDialog = false, hardSolveDialogSeen = true) }
+    }
+
+    private fun clearHint() {
+        hintJob?.cancel()
+        hintEpoch++
+        _uiState.update { it.copy(hintMoveIndex = null) }
+    }
+
+    private fun refreshHint() {
+        val s = _uiState.value
+        if (!s.showMoveHints || s.gameWon || s.isAutoSolving || s.isReplaying) {
+            clearHint()
+            return
+        }
+        hintJob?.cancel()
+        val epoch = ++hintEpoch
+        val snapshot = game.copyState()
+        val gs = game.gridSize
+        val previousClick = moveHistory.lastOrNull()
+        hintJob = viewModelScope.launch {
+            val move = withContext(Dispatchers.Default) {
+                val ctx = currentCoroutineContext()
+                PuzzleSolver.hintMove(
+                    initial = snapshot,
+                    gridSize = gs,
+                    previousClick = previousClick,
+                    shouldAbort = { !ctx.isActive },
+                )
+            }
+            if (!isActive || epoch != hintEpoch) return@launch
+            _uiState.update { it.copy(hintMoveIndex = move) }
+        }
     }
 
     private fun onSolved(gridSize: Int, totalMoves: Int, fromAutoSolve: Boolean) {

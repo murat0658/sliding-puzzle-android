@@ -167,6 +167,11 @@ fun PuzzleBoard(
                         val x by animateDpAsState(targetX, anim, label = "tileX$piece")
                         val y by animateDpAsState(targetY, anim, label = "tileY$piece")
                         val movable = !locked && areAdjacent(index, emptyIndex, gs)
+                        val isHint = !locked &&
+                            state.showMoveHints &&
+                            state.hintMoveIndex != null &&
+                            index == state.hintMoveIndex
+                        val highlighted = movable && (!state.showMoveHints || state.hintMoveIndex == null || isHint)
                         TileSegment(
                             pieceIndex = piece,
                             gridSize = gs,
@@ -174,18 +179,20 @@ fun PuzzleBoard(
                             builtinPainter = builtinPainter,
                             galleryImage = galleryImage,
                             showNumber = state.showTileNumbers,
-                            highlighted = movable,
+                            highlighted = highlighted && !isHint,
+                            isHint = isHint,
+                            hintDirection = if (isHint) hintDirection(index, emptyIndex, gs) else null,
                             modifier = Modifier
                                 .offset(x = x, y = y)
                                 .size(tile)
                                 .semantics {
-                                    contentDescription = if (movable) {
-                                        "Tile ${piece + 1}, can slide"
-                                    } else {
-                                        "Tile ${piece + 1}"
+                                    contentDescription = when {
+                                        isHint -> "Tile ${piece + 1}, suggested next move"
+                                        movable -> "Tile ${piece + 1}, can slide"
+                                        else -> "Tile ${piece + 1}"
                                     }
                                     if (movable) {
-                                        onClick(label = "Slide") {
+                                        onClick(label = if (isHint) "Slide suggested tile" else "Slide") {
                                             tryMoveAt(index)
                                             true
                                         }

@@ -30,6 +30,127 @@ object PuzzleSolver {
         }
     }
 
+    /**
+     * Next tile index to tap. 3×3 uses an optimal path; 4×4 uses a short lookahead
+     * so hints stay instant while the player is moving.
+     */
+    fun hintMove(
+        initial: IntArray,
+        gridSize: Int,
+        previousClick: Int? = null,
+        shouldAbort: () -> Boolean = { false },
+    ): Int? {
+        require(initial.size == gridSize * gridSize)
+        if (isSolved(initial)) return null
+        if (gridSize == 3) {
+            val path = bfs(initial, gridSize, shouldAbort) { }
+            if (shouldAbort()) return null
+            if (path != null) return path.firstOrNull()
+        }
+        return lookaheadHint(initial, gridSize, previousClick, shouldAbort)
+    }
+
+    private fun lookaheadHint(
+        start: IntArray,
+        gs: Int,
+        previousClick: Int?,
+        shouldAbort: () -> Boolean,
+        maxDepth: Int = 8,
+    ): Int? {
+        val empty = gs * gs - 1
+        val tiles = start.copyOf()
+        val blank = tiles.indexOf(empty)
+        val options = neighbors(blank, gs)
+        if (options.isEmpty()) return null
+
+        var bestMove: Int? = null
+        var bestScore = Int.MAX_VALUE
+        for (n in options) {
+            if (shouldAbort()) return null
+            val undoPenalty = if (n == previousClick) 2 else 0
+            swap(tiles, blank, n)
+            val base = lookaheadScore(
+                tiles = tiles,
+                gs = gs,
+                empty = empty,
+                g = 1,
+                depthLeft = maxDepth - 1,
+                blankIndex = n,
+                prevBlank = blank,
+                shouldAbort = shouldAbort,
+            )
+            swap(tiles, blank, n)
+            if (base == Int.MAX_VALUE) continue
+            val score = base + undoPenalty
+            if (score < bestScore) {
+                bestScore = score
+                bestMove = n
+            }
+        }
+        return bestMove
+    }
+
+    private fun lookaheadScore(
+        tiles: IntArray,
+        gs: Int,
+        empty: Int,
+        g: Int,
+        depthLeft: Int,
+        blankIndex: Int,
+        prevBlank: Int,
+        shouldAbort: () -> Boolean,
+    ): Int {
+        if (shouldAbort()) return Int.MAX_VALUE
+        val h = manhattan(tiles, gs, empty) + linearConflict(tiles, gs, empty)
+        if (h == 0) return g
+        if (depthLeft == 0) return g + h
+        var best = Int.MAX_VALUE
+        for (n in neighbors(blankIndex, gs)) {
+            if (n == prevBlank) continue
+            swap(tiles, blankIndex, n)
+            val score = lookaheadScore(
+                tiles = tiles,
+                gs = gs,
+                empty = empty,
+                g = g + 1,
+                depthLeft = depthLeft - 1,
+                blankIndex = n,
+                prevBlank = blankIndex,
+                shouldAbort = shouldAbort,
+            )
+            swap(tiles, blankIndex, n)
+            if (score < best) best = score
+        }
+        return best
+    }
+
+    private fun linearConflict(t: IntArray, gs: Int, empty: Int): Int {
+        var conflicts = 0
+        for (r in 0 until gs) {
+            for (c1 in 0 until gs) {
+                val v = t[r * gs + c1]
+                if (v == empty || v / gs != r) continue
+                for (c2 in c1 + 1 until gs) {
+                    val w = t[r * gs + c2]
+                    if (w == empty || w / gs != r) continue
+                    if (v % gs > w % gs) conflicts++
+                }
+            }
+        }
+        for (c in 0 until gs) {
+            for (r1 in 0 until gs) {
+                val v = t[r1 * gs + c]
+                if (v == empty || v % gs != c) continue
+                for (r2 in r1 + 1 until gs) {
+                    val w = t[r2 * gs + c]
+                    if (w == empty || w % gs != c) continue
+                    if (v / gs > w / gs) conflicts++
+                }
+            }
+        }
+        return conflicts * 2
+    }
+
     private fun stateKey(t: IntArray): String = t.joinToString(",")
 
     private fun bfs(

@@ -33,6 +33,7 @@ fun GameSettingsSheet(
     gallerySelected: Boolean,
     galleryImage: ImageBitmap?,
     showTileNumbers: Boolean,
+    showMoveHints: Boolean,
     onDismiss: () -> Unit,
     onSelect3: () -> Unit,
     onSelect4: () -> Unit,
@@ -42,6 +43,7 @@ fun GameSettingsSheet(
     onThemeSelected: (Int) -> Unit,
     onPickImageClick: () -> Unit,
     onShowNumbersChange: (Boolean) -> Unit,
+    onShowMoveHintsChange: (Boolean) -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -101,24 +103,46 @@ fun GameSettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("Tile numbers", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = "Helps match pieces to the picture",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                    )
-                }
-                Switch(
-                    checked = showTileNumbers,
-                    onCheckedChange = onShowNumbersChange,
-                )
-            }
+            SettingToggle(
+                title = "Tile numbers",
+                subtitle = "Helps match pieces to the picture",
+                checked = showTileNumbers,
+                onCheckedChange = onShowNumbersChange,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingToggle(
+                title = "Move hints",
+                subtitle = "Glow and arrow on the next useful slide",
+                checked = showMoveHints,
+                onCheckedChange = onShowMoveHintsChange,
+            )
         }
+    }
+}
+
+@Composable
+private fun SettingToggle(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
     }
 }

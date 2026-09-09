@@ -17,6 +17,8 @@ data class PuzzleUiState(
     val isReplaying: Boolean = false,
     val solvedByAutoSolve: Boolean = false,
     val showTileNumbers: Boolean = true,
+    val showMoveHints: Boolean = true,
+    val hintMoveIndex: Int? = null,
     val solveElapsedMs: Long = 0,
     val solveExpandedNodes: Long = 0,
     val solveHint: String? = null,

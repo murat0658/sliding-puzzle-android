@@ -197,10 +197,9 @@ fun PuzzleScreen(
                     moves = state.moves,
                     seconds = state.elapsedSeconds,
                     solvedByAutoSolve = state.solvedByAutoSolve,
+                    personalBest = state.lastWasPersonalBest,
                     canReplay = state.canReplay,
-                    onPlayAgain = {
-                        viewModel.newGame(state.gridSize, state.themeIndex)
-                    },
+                    onNextPuzzle = { viewModel.nextPuzzle() },
                     onReplay = { viewModel.replayLastSolve() },
                 )
             }
@@ -443,10 +442,11 @@ fun PuzzleScreen(
             seconds = state.elapsedSeconds,
             gridSize = state.gridSize,
             solvedByAutoSolve = state.solvedByAutoSolve,
+            personalBest = state.lastWasPersonalBest,
             onDismiss = { viewModel.dismissWin() },
-            onPlayAgain = {
+            onNextPuzzle = {
                 viewModel.dismissWin()
-                viewModel.newGame(state.gridSize, state.themeIndex)
+                viewModel.nextPuzzle()
             },
         )
     }

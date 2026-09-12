@@ -116,6 +116,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             showWinOverlay = false,
             lastScore = null,
             lastStars = null,
+            lastWasPersonalBest = false,
             isAutoSolving = false,
             isPlayingSolution = false,
             solveStep = 0,
@@ -140,6 +141,17 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         ).withCareer()
         persist()
         refreshHint()
+    }
+
+    /** Fresh shuffle; advances built-in pictures so the next open feels different. */
+    fun nextPuzzle() {
+        val s = _uiState.value
+        val nextTheme = if (s.galleryImageUri != null) {
+            s.themeIndex
+        } else {
+            (s.themeIndex + 1) % PuzzleThemes.COUNT
+        }
+        newGame(s.gridSize, nextTheme)
     }
 
     fun setGridSize(size: Int) {
@@ -663,11 +675,14 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val difficulty = _uiState.value.difficulty
         val score = ScoreCalculator.compute(gridSize, totalMoves, secs, difficulty)
         val stars = ScoreCalculator.stars(gridSize, totalMoves, secs, difficulty)
+        val previousBest = prefs.loadCareer().bestScore
+        val personalBest = !fromAutoSolve && (previousBest == null || score > previousBest)
         _uiState.update {
             it.copy(
                 showWinOverlay = true,
                 lastScore = score,
                 lastStars = stars,
+                lastWasPersonalBest = personalBest,
                 solvedByAutoSolve = fromAutoSolve,
                 isAutoSolving = false,
                 canUndo = false,

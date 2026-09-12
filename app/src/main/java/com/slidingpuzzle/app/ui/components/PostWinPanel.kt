@@ -39,8 +39,9 @@ fun PostWinPanel(
     moves: Int,
     seconds: Long,
     solvedByAutoSolve: Boolean,
+    personalBest: Boolean,
     canReplay: Boolean,
-    onPlayAgain: () -> Unit,
+    onNextPuzzle: () -> Unit,
     onReplay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,7 +58,11 @@ fun PostWinPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = if (solvedByAutoSolve) "Solved for you" else "Nice clear!",
+                text = when {
+                    solvedByAutoSolve -> "Solved for you"
+                    personalBest -> "New personal best!"
+                    else -> "Nice clear!"
+                },
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
             if (!solvedByAutoSolve && stars != null && score != null) {
@@ -95,12 +100,12 @@ fun PostWinPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(
-                    onClick = onPlayAgain,
+                    onClick = onNextPuzzle,
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp),
                 ) {
-                    Text("Play again")
+                    Text("Next puzzle")
                 }
                 if (canReplay) {
                     FilledTonalButton(

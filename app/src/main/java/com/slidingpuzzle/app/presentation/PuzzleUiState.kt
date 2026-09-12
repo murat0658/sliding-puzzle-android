@@ -13,6 +13,7 @@ data class PuzzleUiState(
     val showWinOverlay: Boolean = false,
     val lastScore: Int? = null,
     val lastStars: Int? = null,
+    val lastWasPersonalBest: Boolean = false,
     val isAutoSolving: Boolean = false,
     /** True while animating an auto-solve path (after search finishes). */
     val isPlayingSolution: Boolean = false,

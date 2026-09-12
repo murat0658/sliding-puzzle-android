@@ -39,13 +39,20 @@ fun WinDialog(
     seconds: Long,
     gridSize: Int,
     solvedByAutoSolve: Boolean,
+    personalBest: Boolean,
     onDismiss: () -> Unit,
-    onPlayAgain: () -> Unit,
+    onNextPuzzle: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (solvedByAutoSolve) "Solved for you" else "You did it!")
+            Text(
+                when {
+                    solvedByAutoSolve -> "Solved for you"
+                    personalBest -> "New personal best!"
+                    else -> "You did it!"
+                },
+            )
         },
         text = {
             Column {
@@ -65,7 +72,7 @@ fun WinDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onPlayAgain) { Text("Play again") }
+            Button(onClick = onNextPuzzle) { Text("Next puzzle") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Keep board") }

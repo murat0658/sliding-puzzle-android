@@ -12,7 +12,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.slidingpuzzle.app.R
 import com.slidingpuzzle.app.presentation.PuzzleThemes
 
 @Composable
@@ -33,25 +32,9 @@ fun PuzzleCompleteImage(
                     contentScale = ContentScale.Crop,
                 )
             }
-            themeIndex == 0 -> {
+            PuzzleThemes.drawableRes(themeIndex) != null -> {
                 Image(
-                    painter = painterResource(id = R.drawable.puzzle_cappadocia),
-                    contentDescription = contentDescription,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-            themeIndex == 1 -> {
-                Image(
-                    painter = painterResource(id = R.drawable.puzzle_machu_picchu),
-                    contentDescription = contentDescription,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-            themeIndex == 2 -> {
-                Image(
-                    painter = painterResource(id = R.drawable.puzzle_einstein),
+                    painter = painterResource(id = PuzzleThemes.drawableRes(themeIndex)!!),
                     contentDescription = contentDescription,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,

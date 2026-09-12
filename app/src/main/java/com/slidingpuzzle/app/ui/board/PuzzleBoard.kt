@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
-import com.slidingpuzzle.app.R
 import com.slidingpuzzle.app.presentation.PuzzleThemes
 import com.slidingpuzzle.app.presentation.PuzzleUiState
 import kotlin.math.abs
@@ -67,13 +66,10 @@ fun PuzzleBoard(
     val empty = gs * gs - 1
 
     val builtinPainter: Painter? = if (galleryImage == null) {
-        when (state.themeIndex) {
-            0 -> painterResource(id = R.drawable.puzzle_cappadocia)
-            1 -> painterResource(id = R.drawable.puzzle_machu_picchu)
-            2 -> painterResource(id = R.drawable.puzzle_einstein)
-            else -> null
-        }
-    } else null
+        PuzzleThemes.drawableRes(state.themeIndex)?.let { painterResource(id = it) }
+    } else {
+        null
+    }
     val proceduralThemeIndex = PuzzleThemes.proceduralIndex(state.themeIndex)
     val haptics = LocalHapticFeedback.current
     val nearTransition = rememberInfiniteTransition(label = "nearComplete")

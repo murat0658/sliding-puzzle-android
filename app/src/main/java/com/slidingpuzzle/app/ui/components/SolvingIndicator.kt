@@ -10,30 +10,62 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+enum class SolveStatusMode {
+    Searching,
+    PlayingSolution,
+    Replaying,
+}
+
 @Composable
 fun SolvingIndicator(
-    visible: Boolean,
+    mode: SolveStatusMode,
     elapsedMs: Long,
+    step: Int = 0,
+    totalSteps: Int = 0,
     modifier: Modifier = Modifier,
 ) {
-    if (!visible) return
-    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+    val title = when (mode) {
+        SolveStatusMode.Searching -> "Finding a solution…"
+        SolveStatusMode.PlayingSolution -> "Playing solution…"
+        SolveStatusMode.Replaying -> "Replaying your moves…"
+    }
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(
-            text = "Finding a solution…",
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-        )
-        Text(
-            text = "Working for ${formatWorkingTime(elapsedMs)}",
-            modifier = Modifier.padding(top = 6.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-        )
+        if (mode == SolveStatusMode.Searching) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+            Text(
+                text = "Working for ${formatWorkingTime(elapsedMs)}",
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+        } else {
+            val progress = if (totalSteps > 0) {
+                (step.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+            Text(
+                text = if (totalSteps > 0) "Step $step of $totalSteps" else "Almost there…",
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+        }
     }
 }
 

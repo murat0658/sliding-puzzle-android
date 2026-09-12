@@ -1,9 +1,14 @@
 package com.slidingpuzzle.app.ui.dialogs
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun IntroDialog(
@@ -13,14 +18,18 @@ fun IntroDialog(
         onDismissRequest = onDismiss,
         title = { Text("How to play") },
         text = {
-            Text(
-                "Slide a tile into the empty space — tap it or swipe toward the gap. " +
-                    "The small picture is the goal; tap it to see the full image. " +
-                    "A glowing tile is a suggested move; you can ignore it.",
-            )
+            Column {
+                Text("• Slide tiles into the empty space — tap or swipe.")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("• The small picture is your goal — tap it anytime.")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("• Hints and praise sounds are on by default. Change them in Settings.")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("• Your progress is saved if you leave the app.")
+            }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Got it") }
+            TextButton(onClick = onDismiss) { Text("Let's play") }
         },
     )
 }

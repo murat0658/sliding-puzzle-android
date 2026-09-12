@@ -29,7 +29,7 @@ fun PuzzleCompleteImage(
                     bitmap = galleryImage,
                     contentDescription = contentDescription,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Crop,
                 )
             }
             themeIndex == 0 -> {
@@ -37,7 +37,7 @@ fun PuzzleCompleteImage(
                     painter = painterResource(id = R.drawable.puzzle_cappadocia),
                     contentDescription = contentDescription,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Crop,
                 )
             }
             themeIndex == 1 -> {
@@ -45,7 +45,7 @@ fun PuzzleCompleteImage(
                     painter = painterResource(id = R.drawable.puzzle_machu_picchu),
                     contentDescription = contentDescription,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Crop,
                 )
             }
             themeIndex == 2 -> {
@@ -53,7 +53,7 @@ fun PuzzleCompleteImage(
                     painter = painterResource(id = R.drawable.puzzle_einstein),
                     contentDescription = contentDescription,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Crop,
                 )
             }
             else -> {

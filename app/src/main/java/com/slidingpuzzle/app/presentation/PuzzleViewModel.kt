@@ -36,6 +36,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     private var solveStatsJob: Job? = null
     private var hintJob: Job? = null
     private var praiseClearJob: Job? = null
+    private var persistJob: Job? = null
     private var hintEpoch: Int = 0
     private var appForeground: Boolean = true
 
@@ -116,6 +117,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             lastScore = null,
             lastStars = null,
             isAutoSolving = false,
+            isPlayingSolution = false,
+            solveStep = 0,
+            solveTotalSteps = 0,
             isReplaying = false,
             solvedByAutoSolve = false,
             showTileNumbers = numbers,
@@ -263,7 +267,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             clearHint()
             onSolved(s.gridSize, newMoves, fromAutoSolve = false)
         } else {
-            persist()
+            schedulePersist()
             refreshHint()
         }
     }
@@ -281,6 +285,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update {
                 it.copy(
                     isAutoSolving = true,
+                    isPlayingSolution = false,
+                    solveStep = 0,
+                    solveTotalSteps = 0,
                     isReplaying = false,
                     canUndo = false,
                     solverMessage = null,
@@ -297,7 +304,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solveStatsJob = viewModelScope.launch {
                 var lastT = startMs
                 var lastN = 0L
-                while (isActive && _uiState.value.isAutoSolving) {
+                while (isActive && _uiState.value.isSearchingSolution) {
                     delay(250L)
                     val now = SystemClock.elapsedRealtime()
                     val n = expanded.get()
@@ -339,10 +346,32 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             if (path == null) {
+                if (!isActive) return@launch
+                solveStatsJob?.cancel()
+                _uiState.update {
+                    it.copy(
+                        isAutoSolving = false,
+                        isPlayingSolution = false,
+                        solveStep = 0,
+                        solveTotalSteps = 0,
+                        solverMessage = "Couldn't find a solution for this shuffle. Try an easier puzzle.",
+                        canUndo = undoStack.isNotEmpty() && !it.gameWon,
+                    )
+                }
+                resumeTimerIfNeeded()
+                refreshHint()
+                persist()
                 return@launch
             }
             if (path.isEmpty()) {
-                _uiState.update { it.copy(isAutoSolving = false) }
+                _uiState.update {
+                    it.copy(
+                        isAutoSolving = false,
+                        isPlayingSolution = false,
+                        solveStep = 0,
+                        solveTotalSteps = 0,
+                    )
+                }
                 solveStatsJob?.cancel()
                 resumeTimerIfNeeded()
                 refreshHint()
@@ -350,9 +379,20 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 return@launch
             }
 
-            for (idx in path) {
+            solveStatsJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    isPlayingSolution = true,
+                    solveStep = 0,
+                    solveTotalSteps = path.size,
+                    showHardSolveDialog = false,
+                    solveHint = null,
+                )
+            }
+
+            for ((i, idx) in path.withIndex()) {
                 if (!isActive) return@launch
-                delay(220L)
+                delay(120L)
                 if (!isActive) return@launch
                 if (!game.tryMove(idx)) break
                 moveHistory.add(idx)
@@ -364,6 +404,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                         moves = newMoves,
                         gameStarted = true,
                         gameWon = won,
+                        solveStep = i + 1,
                     )
                 }
                 if (won) {
@@ -371,8 +412,12 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                     break
                 }
             }
-            _uiState.update { it.copy(isAutoSolving = false) }
-            solveStatsJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    isAutoSolving = false,
+                    isPlayingSolution = false,
+                )
+            }
         }
     }
 
@@ -388,6 +433,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
             it.copy(
                 isAutoSolving = false,
+                isPlayingSolution = false,
+                solveStep = 0,
+                solveTotalSteps = 0,
                 isReplaying = false,
                 solveHint = null,
                 showHardSolveDialog = false,
@@ -420,15 +468,18 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 showWinOverlay = false,
                 isReplaying = true,
                 isAutoSolving = false,
+                isPlayingSolution = false,
+                solveStep = 0,
+                solveTotalSteps = history.size,
                 canUndo = false,
                 canReplay = false,
             )
         }
 
         solveJob = viewModelScope.launch {
-            for (idx in history) {
+            for ((i, idx) in history.withIndex()) {
                 if (!isActive) break
-                delay(260L)
+                delay(140L)
                 game.tryMove(idx)
                 _uiState.update { st ->
                     val nm = st.moves + 1
@@ -438,6 +489,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                         moves = nm,
                         gameStarted = true,
                         gameWon = won,
+                        solveStep = i + 1,
                     )
                 }
             }
@@ -445,6 +497,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 it.copy(
                     isReplaying = false,
                     isAutoSolving = false,
+                    isPlayingSolution = false,
                     gameWon = game.isSolved(),
                     canReplay = moveHistory.isNotEmpty() && game.isSolved(),
                     canUndo = false,
@@ -515,6 +568,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             lastScore = prefs.loadScore(),
             lastStars = prefs.loadStars(),
             isAutoSolving = false,
+            isPlayingSolution = false,
+            solveStep = 0,
+            solveTotalSteps = 0,
             isReplaying = false,
             solvedByAutoSolve = prefs.loadAuto(),
             showTileNumbers = prefs.showTileNumbers(),
@@ -616,6 +672,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 canUndo = false,
                 canReplay = moveHistory.isNotEmpty(),
                 nearComplete = false,
+                isPlayingSolution = false,
             )
         }
         if (!fromAutoSolve) {
@@ -684,12 +741,25 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                     if (!cur.gameStarted || cur.gameWon || cur.isAutoSolving || cur.isReplaying) cur
                     else cur.copy(elapsedSeconds = cur.elapsedSeconds + 1)
                 }
-                if (_uiState.value.elapsedSeconds % 5L == 0L) persist()
+                if (_uiState.value.elapsedSeconds % 5L == 0L) persistNow()
             }
         }
     }
 
+    private fun schedulePersist() {
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch {
+            delay(700)
+            persistNow()
+        }
+    }
+
     private fun persist() {
+        persistJob?.cancel()
+        persistNow()
+    }
+
+    private fun persistNow() {
         val s = _uiState.value
         prefs.saveSettings(
             gridSize = s.gridSize,

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +47,7 @@ fun WinDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (solvedByAutoSolve) "Solved for you" else "Puzzle complete")
+            Text(if (solvedByAutoSolve) "Solved for you" else "You did it!")
         },
         text = {
             Column {
@@ -75,8 +76,12 @@ fun WinDialog(
             Button(onClick = onPlayAgain) { Text("Play again") }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onReplay) { Text("Watch replay") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!solvedByAutoSolve) {
+                    FilledTonalButton(onClick = onReplay) { Text("Replay") }
+                } else {
+                    TextButton(onClick = onReplay) { Text("Replay") }
+                }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
         },
@@ -89,34 +94,38 @@ private fun StarRow(stars: Int) {
         modifier = Modifier.semantics { contentDescription = "$stars of 3 stars" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(3) { i ->
-            val filled = i < stars
-            val scale = remember(stars, i) { Animatable(if (filled) 0.2f else 1f) }
-            LaunchedEffect(stars, i) {
-                if (!filled) {
-                    scale.snapTo(1f)
-                    return@LaunchedEffect
-                }
-                scale.snapTo(0.2f)
-                delay(i * 120L)
-                scale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                )
-            }
-            Icon(
-                imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(28.dp)
-                    .scale(scale.value),
-            )
+        for (i in 0 until 3) {
+            AnimatedStar(index = i, filled = i < stars)
         }
     }
+}
+
+@Composable
+private fun AnimatedStar(index: Int, filled: Boolean) {
+    val scale = remember(filled, index) { Animatable(if (filled) 0.2f else 1f) }
+    LaunchedEffect(filled, index) {
+        if (filled) {
+            scale.snapTo(0.2f)
+            delay(index * 120L)
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
+        } else {
+            scale.snapTo(1f)
+        }
+    }
+    Icon(
+        imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .size(28.dp)
+            .scale(scale.value),
+    )
 }
 
 @Composable

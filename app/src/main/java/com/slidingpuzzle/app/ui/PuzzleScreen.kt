@@ -50,8 +50,10 @@ import com.slidingpuzzle.app.ui.components.GameHeaderBar
 import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.components.GameStatsRow
 import com.slidingpuzzle.app.ui.components.PraiseBurstOverlay
+import com.slidingpuzzle.app.ui.components.SolveStatusMode
 import com.slidingpuzzle.app.ui.components.SolvingIndicator
 import com.slidingpuzzle.app.ui.dialogs.ConfirmNewGameDialog
+import com.slidingpuzzle.app.ui.dialogs.ConfirmSolveDialog
 import com.slidingpuzzle.app.ui.dialogs.IntroDialog
 import com.slidingpuzzle.app.ui.dialogs.SolverMessageDialog
 import com.slidingpuzzle.app.ui.dialogs.WinDialog
@@ -67,6 +69,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     var showPeek by remember { mutableStateOf(false) }
     var pendingReset by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingSolve by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -98,7 +101,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         val landscape = maxWidth > maxHeight + 24.dp
         val landscapeBoard = minOf(maxHeight, maxWidth * 0.52f)
@@ -106,10 +109,15 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             GameHeaderBar(
                 solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
                 showStop = state.isAutoSolving || state.isReplaying,
+                stopIsSkip = state.isReplaying,
                 undoEnabled = state.canUndo,
                 onSolveClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.startAutoSolve()
+                    if (state.isInProgress) {
+                        pendingSolve = true
+                    } else {
+                        viewModel.startAutoSolve()
+                    }
                 },
                 onStopClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -136,16 +144,30 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                         galleryImage = galleryBitmap,
                         modifier = Modifier.fillMaxSize(),
                         cornerRadius = 10.dp,
-                        contentDescription = null,
+                        contentDescription = "Goal picture preview",
                     )
                 },
             )
         }
         val stats: @Composable () -> Unit = {
-            if (state.isAutoSolving) {
-                SolvingIndicator(visible = true, elapsedMs = state.solveElapsedMs)
-            } else {
-                GameStatsRow(moves = state.moves, elapsedSeconds = state.elapsedSeconds)
+            when {
+                state.isReplaying -> SolvingIndicator(
+                    mode = SolveStatusMode.Replaying,
+                    elapsedMs = 0,
+                    step = state.solveStep,
+                    totalSteps = state.solveTotalSteps,
+                )
+                state.isPlayingSolution -> SolvingIndicator(
+                    mode = SolveStatusMode.PlayingSolution,
+                    elapsedMs = state.solveElapsedMs,
+                    step = state.solveStep,
+                    totalSteps = state.solveTotalSteps,
+                )
+                state.isSearchingSolution -> SolvingIndicator(
+                    mode = SolveStatusMode.Searching,
+                    elapsedMs = state.solveElapsedMs,
+                )
+                else -> GameStatsRow(moves = state.moves, elapsedSeconds = state.elapsedSeconds)
             }
         }
         val postWin: @Composable () -> Unit = {
@@ -179,7 +201,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                         .padding(end = 12.dp),
                 ) {
                     header()
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     stats()
                     Spacer(modifier = Modifier.weight(1f))
                     postWin()
@@ -194,13 +216,13 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 header()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 stats()
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
+                        .padding(top = 8.dp),
                 ) {
                     val side = minOf(maxWidth, maxHeight)
                     PuzzleBoard(
@@ -314,6 +336,16 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         )
     }
 
+    if (pendingSolve) {
+        ConfirmSolveDialog(
+            onConfirm = {
+                pendingSolve = false
+                viewModel.startAutoSolve()
+            },
+            onDismiss = { pendingSolve = false },
+        )
+    }
+
     if (state.showIntro) {
         IntroDialog(onDismiss = { viewModel.dismissIntro() })
     }
@@ -337,7 +369,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 }
             },
             dismissButton = {
-                Row {
+                Column(horizontalAlignment = Alignment.End) {
                     TextButton(
                         onClick = {
                             viewModel.dismissHardSolveDialog()

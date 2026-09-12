@@ -16,6 +16,6 @@ data class PraiseEvent(
             PraiseKind.Awesome -> "Awesome!"
             PraiseKind.Excellent -> "Excellent!"
             PraiseKind.Brilliant -> "Brilliant!"
-            PraiseKind.Win -> "Brilliant!"
+            PraiseKind.Win -> "You did it!"
         }
 }

@@ -14,6 +14,10 @@ data class PuzzleUiState(
     val lastScore: Int? = null,
     val lastStars: Int? = null,
     val isAutoSolving: Boolean = false,
+    /** True while animating an auto-solve path (after search finishes). */
+    val isPlayingSolution: Boolean = false,
+    val solveStep: Int = 0,
+    val solveTotalSteps: Int = 0,
     val isReplaying: Boolean = false,
     val solvedByAutoSolve: Boolean = false,
     val showTileNumbers: Boolean = true,
@@ -35,4 +39,6 @@ data class PuzzleUiState(
     val inputLocked: Boolean get() = gameWon || isAutoSolving || isReplaying
 
     val isInProgress: Boolean get() = gameStarted && !gameWon && moves > 0
+
+    val isSearchingSolution: Boolean get() = isAutoSolving && !isPlayingSolution
 }

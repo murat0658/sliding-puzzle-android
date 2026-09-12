@@ -39,7 +39,8 @@ class PraiseSpeaker(context: Context) : TextToSpeech.OnInitListener {
         val text = when (kind) {
             PraiseKind.Awesome -> "Awesome!"
             PraiseKind.Excellent -> "Excellent!"
-            PraiseKind.Brilliant, PraiseKind.Win -> "Brilliant!"
+            PraiseKind.Brilliant -> "Brilliant!"
+            PraiseKind.Win -> "You did it!"
         }
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, kind.name)
     }

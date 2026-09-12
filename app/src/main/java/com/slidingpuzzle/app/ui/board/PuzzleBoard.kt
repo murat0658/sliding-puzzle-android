@@ -2,8 +2,8 @@ package com.slidingpuzzle.app.ui.board
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -13,7 +13,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +21,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -35,12 +37,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.offset
 import com.slidingpuzzle.app.R
 import com.slidingpuzzle.app.presentation.PuzzleUiState
 import kotlin.math.abs
+import kotlin.math.roundToInt
+private const val TileSlideMs = 95
 
 internal fun areAdjacent(a: Int, b: Int, gridSize: Int): Boolean {
     if (a < 0 || b < 0) return false
@@ -111,26 +115,37 @@ fun PuzzleBoard(
             val stridePx = with(density) { (tile + gap).toPx() }
             val swipeMinPx = with(density) { 28.dp.toPx() }
             val locked = state.inputLocked
+            val pieceSlots = remember(state.tiles, empty) {
+                IntArray(empty) { -1 }.also { slots ->
+                    state.tiles.forEachIndexed { slot, piece ->
+                        if (piece in 0 until empty) slots[piece] = slot
+                    }
+                }
+            }
+            val latestEmptyIndex by rememberUpdatedState(emptyIndex)
+            val latestLocked by rememberUpdatedState(locked)
+            val latestOnTileClick by rememberUpdatedState(onTileClick)
 
             fun tryMoveAt(index: Int): Boolean {
-                if (locked) return false
+                val emptyNow = latestEmptyIndex
+                if (latestLocked) return false
                 if (index !in 0 until gs * gs) return false
-                if (!areAdjacent(index, emptyIndex, gs)) return false
+                if (!areAdjacent(index, emptyNow, gs)) return false
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onTileClick(index)
+                latestOnTileClick(index)
                 return true
             }
 
-            fun swipeTileIndex(dx: Float, dy: Float): Int? {
+            fun swipeTileIndex(dx: Float, dy: Float, emptyNow: Int): Int? {
                 return when {
                     abs(dx) > abs(dy) && dx > 0 ->
-                        (emptyIndex - 1).takeIf { emptyIndex % gs != 0 }
+                        (emptyNow - 1).takeIf { emptyNow % gs != 0 }
                     abs(dx) > abs(dy) && dx < 0 ->
-                        (emptyIndex + 1).takeIf { emptyIndex % gs != gs - 1 }
+                        (emptyNow + 1).takeIf { emptyNow % gs != gs - 1 }
                     dy > 0 ->
-                        (emptyIndex - gs).takeIf { emptyIndex >= gs }
+                        (emptyNow - gs).takeIf { emptyNow >= gs }
                     else ->
-                        (emptyIndex + gs).takeIf { emptyIndex < gs * (gs - 1) }
+                        (emptyNow + gs).takeIf { emptyNow < gs * (gs - 1) }
                 }
             }
 
@@ -143,9 +158,10 @@ fun PuzzleBoard(
             Box(
                 modifier = Modifier
                     .size(boardSide)
-                    .pointerInput(state.tiles, gs, emptyIndex, locked) {
-                        if (locked) return@pointerInput
+                    .pointerInput(gs, stridePx, swipeMinPx) {
                         awaitEachGesture {
+                            if (latestLocked) return@awaitEachGesture
+                            val emptyNow = latestEmptyIndex
                             val down = awaitFirstDown()
                             val downIndex = cellAt(down.position.x, down.position.y)
                             var total = Offset.Zero
@@ -156,8 +172,8 @@ fun PuzzleBoard(
                                 val change = event.changes.firstOrNull() ?: break
                                 if (change.changedToUpIgnoreConsumed()) {
                                     if (dragged) {
-                                        val intended = swipeTileIndex(total.x, total.y)
-                                        if (intended != null && (downIndex == intended || downIndex == emptyIndex)) {
+                                        val intended = swipeTileIndex(total.x, total.y, emptyNow)
+                                        if (intended != null && (downIndex == intended || downIndex == emptyNow)) {
                                             tryMoveAt(intended)
                                         }
                                     } else {
@@ -180,56 +196,62 @@ fun PuzzleBoard(
                 val emptyCol = emptyIndex % gs
                 EmptyTile(
                     modifier = Modifier
-                        .offset(x = (tile + gap) * emptyCol, y = (tile + gap) * emptyRow)
+                        .offset {
+                            IntOffset(
+                                x = (emptyCol * stridePx).roundToInt(),
+                                y = (emptyRow * stridePx).roundToInt(),
+                            )
+                        }
                         .size(tile),
                 )
 
-                val anim = tween<Dp>(
-                    durationMillis = 180,
+                val anim = tween<Float>(
+                    durationMillis = TileSlideMs,
                     easing = FastOutSlowInEasing,
                 )
                 for (piece in 0 until empty) {
                     key(piece) {
-                        val index = state.tiles.indexOf(piece)
-                        if (index < 0) return@key
-                        val row = index / gs
-                        val col = index % gs
-                        val targetX = (tile + gap) * col
-                        val targetY = (tile + gap) * row
-                        val x by animateDpAsState(targetX, anim, label = "tileX$piece")
-                        val y by animateDpAsState(targetY, anim, label = "tileY$piece")
-                        val movable = !locked && areAdjacent(index, emptyIndex, gs)
-                        val isHint = !locked &&
-                            state.showMoveHints &&
-                            state.hintMoveIndex != null &&
-                            index == state.hintMoveIndex
-                        TileSegment(
-                            pieceIndex = piece,
-                            gridSize = gs,
-                            proceduralThemeIndex = proceduralThemeIndex,
-                            builtinPainter = builtinPainter,
-                            galleryImage = galleryImage,
-                            showNumber = state.showTileNumbers,
-                            highlighted = movable && !isHint,
-                            isHint = isHint,
-                            hintDirection = if (isHint) hintDirection(index, emptyIndex, gs) else null,
-                            modifier = Modifier
-                                .offset(x = x, y = y)
-                                .size(tile)
-                                .semantics {
-                                    contentDescription = when {
-                                        isHint -> "Tile ${piece + 1}, suggested next move"
-                                        movable -> "Tile ${piece + 1}, can slide"
-                                        else -> "Tile ${piece + 1}"
-                                    }
-                                    if (movable) {
-                                        onClick(label = if (isHint) "Slide suggested tile" else "Slide") {
-                                            tryMoveAt(index)
-                                            true
+                        val index = pieceSlots[piece]
+                        if (index >= 0) {
+                            val row = index / gs
+                            val col = index % gs
+                            val targetX = col * stridePx
+                            val targetY = row * stridePx
+                            val x by animateFloatAsState(targetX, anim, label = "tileX$piece")
+                            val y by animateFloatAsState(targetY, anim, label = "tileY$piece")
+                            val movable = !locked && areAdjacent(index, emptyIndex, gs)
+                            val isHint = !locked &&
+                                state.showMoveHints &&
+                                state.hintMoveIndex != null &&
+                                index == state.hintMoveIndex
+                            TileSegment(
+                                pieceIndex = piece,
+                                gridSize = gs,
+                                proceduralThemeIndex = proceduralThemeIndex,
+                                builtinPainter = builtinPainter,
+                                galleryImage = galleryImage,
+                                showNumber = state.showTileNumbers,
+                                highlighted = movable && !isHint,
+                                isHint = isHint,
+                                hintDirection = if (isHint) hintDirection(index, emptyIndex, gs) else null,
+                                modifier = Modifier
+                                    .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                                    .size(tile)
+                                    .semantics {
+                                        contentDescription = when {
+                                            isHint -> "Tile ${piece + 1}, suggested next move"
+                                            movable -> "Tile ${piece + 1}, can slide"
+                                            else -> "Tile ${piece + 1}"
                                         }
-                                    }
-                                },
-                        )
+                                        if (movable) {
+                                            onClick(label = if (isHint) "Slide suggested tile" else "Slide") {
+                                                tryMoveAt(index)
+                                                true
+                                            }
+                                        }
+                                    },
+                            )
+                        }
                     }
                 }
             }

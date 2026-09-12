@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +40,6 @@ fun WinDialog(
     gridSize: Int,
     solvedByAutoSolve: Boolean,
     onDismiss: () -> Unit,
-    onReplay: () -> Unit,
     onPlayAgain: () -> Unit,
 ) {
     AlertDialog(
@@ -53,7 +51,7 @@ fun WinDialog(
             Column {
                 if (solvedByAutoSolve) {
                     Text(
-                        text = "The solver finished this puzzle. Start a new one whenever you like.",
+                        text = "The solver finished this puzzle. Keep the board, or start a new shuffle.",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 } else {
@@ -63,12 +61,6 @@ fun WinDialog(
                     ResultLine(label = "Board", value = "${gridSize}×$gridSize")
                     ResultLine(label = "Moves", value = moves.toString())
                     ResultLine(label = "Time", value = formatElapsedGameTime(seconds))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Fewer moves and less time give a higher score.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    )
                 }
             }
         },
@@ -76,14 +68,7 @@ fun WinDialog(
             Button(onClick = onPlayAgain) { Text("Play again") }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!solvedByAutoSolve) {
-                    FilledTonalButton(onClick = onReplay) { Text("Replay") }
-                } else {
-                    TextButton(onClick = onReplay) { Text("Replay") }
-                }
-                TextButton(onClick = onDismiss) { Text("Close") }
-            }
+            TextButton(onClick = onDismiss) { Text("Keep board") }
         },
     )
 }

@@ -73,12 +73,14 @@ fun PraiseBurstOverlay(
     val current = displayed ?: return
 
     // Shown only while animating so it never blocks the board when idle.
+    // Anchored high so praise doesn't bury the middle of the board.
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             modifier = Modifier
+                .padding(top = 120.dp)
                 .offset(y = drift.value.dp)
                 .graphicsLayer {
                     this.alpha = alpha.value

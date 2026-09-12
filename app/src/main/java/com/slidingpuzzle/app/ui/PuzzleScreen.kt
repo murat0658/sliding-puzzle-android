@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,9 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slidingpuzzle.app.presentation.PuzzleViewModel
 import com.slidingpuzzle.app.ui.artwork.PuzzleCompleteImage
 import com.slidingpuzzle.app.ui.board.PuzzleBoard
+import com.slidingpuzzle.app.ui.components.GameActionBar
 import com.slidingpuzzle.app.ui.components.GameHeaderBar
 import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.components.GameStatsRow
+import com.slidingpuzzle.app.ui.components.PostWinPanel
 import com.slidingpuzzle.app.ui.components.PraiseBurstOverlay
 import com.slidingpuzzle.app.ui.components.SolveStatusMode
 import com.slidingpuzzle.app.ui.components.SolvingIndicator
@@ -96,6 +98,9 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         }
     }
 
+    val showPostWin = state.gameWon && !state.showWinOverlay
+    val showPlayActions = !showPostWin
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -105,30 +110,10 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
     ) {
         val landscape = maxWidth > maxHeight + 24.dp
         val landscapeBoard = minOf(maxHeight, maxWidth * 0.52f)
+
         val header: @Composable () -> Unit = {
             GameHeaderBar(
-                solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
-                showStop = state.isAutoSolving || state.isReplaying,
-                stopIsSkip = state.isReplaying,
                 undoEnabled = state.canUndo,
-                onSolveClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (state.isInProgress) {
-                        pendingSolve = true
-                    } else {
-                        viewModel.startAutoSolve()
-                    }
-                },
-                onStopClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.cancelAutoSolve()
-                },
-                onNewGameClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    requestNewGame {
-                        viewModel.newGame(state.gridSize, state.themeIndex)
-                    }
-                },
                 onUndoClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.undo()
@@ -149,6 +134,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 },
             )
         }
+
         val stats: @Composable () -> Unit = {
             when {
                 state.isReplaying -> SolvingIndicator(
@@ -170,22 +156,49 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 else -> GameStatsRow(moves = state.moves, elapsedSeconds = state.elapsedSeconds)
             }
         }
-        val postWin: @Composable () -> Unit = {
-            if (state.gameWon && !state.showWinOverlay) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = { viewModel.newGame(state.gridSize, state.themeIndex) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Play again") }
-                    if (state.canReplay) {
-                        TextButton(onClick = { viewModel.replayLastSolve() }) {
-                            Text("Watch replay")
+
+        val actionBar: @Composable () -> Unit = {
+            if (showPlayActions) {
+                GameActionBar(
+                    solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
+                    showStop = state.isAutoSolving || state.isReplaying,
+                    stopIsSkip = state.isReplaying,
+                    onSolveClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (state.isInProgress) {
+                            pendingSolve = true
+                        } else {
+                            viewModel.startAutoSolve()
                         }
-                    }
-                }
+                    },
+                    onStopClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.cancelAutoSolve()
+                    },
+                    onNewGameClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        requestNewGame {
+                            viewModel.newGame(state.gridSize, state.themeIndex)
+                        }
+                    },
+                )
+            }
+        }
+
+        val postWin: @Composable () -> Unit = {
+            if (showPostWin) {
+                PostWinPanel(
+                    score = state.lastScore,
+                    stars = state.lastStars,
+                    moves = state.moves,
+                    seconds = state.elapsedSeconds,
+                    solvedByAutoSolve = state.solvedByAutoSolve,
+                    canReplay = state.canReplay,
+                    onPlayAgain = {
+                        viewModel.newGame(state.gridSize, state.themeIndex)
+                    },
+                    onReplay = { viewModel.replayLastSolve() },
+                )
             }
         }
 
@@ -201,11 +214,14 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                         .padding(end = 12.dp),
                 ) {
                     header()
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     stats()
-                    Spacer(modifier = Modifier.height(12.dp))
-                    postWin()
                     Spacer(modifier = Modifier.weight(1f))
+                    postWin()
+                    if (showPlayActions) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        actionBar()
+                    }
                 }
                 PuzzleBoard(
                     state = state,
@@ -217,25 +233,46 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 header()
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 stats()
-                Spacer(modifier = Modifier.height(8.dp))
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    // Square board from width so tall phones don't inflate the board
-                    // into the leftover vertical space.
-                    val side = maxWidth
-                    PuzzleBoard(
-                        state = state,
-                        galleryImage = galleryBitmap,
-                        onTileClick = { idx -> viewModel.onTileClick(idx) },
+                Spacer(modifier = Modifier.height(10.dp))
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    // Vertically center the board group on tall screens so empty
+                    // space frames the puzzle instead of dumping everything to the top.
+                    val reserveForExtras = if (showPostWin) 168.dp else 56.dp
+                    val side = minOf(maxWidth, (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.72f))
+                    Column(
                         modifier = Modifier
-                            .size(side)
-                            .align(Alignment.TopCenter),
-                    )
+                            .align(Alignment.Center)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        PuzzleBoard(
+                            state = state,
+                            galleryImage = galleryBitmap,
+                            onTileClick = { idx -> viewModel.onTileClick(idx) },
+                            modifier = Modifier.size(side),
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        if (showPostWin) {
+                            postWin()
+                        } else {
+                            GoalCue(
+                                themeIndex = state.themeIndex,
+                                galleryImage = galleryBitmap,
+                                onClick = { showPeek = true },
+                            )
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                postWin()
-                Spacer(modifier = Modifier.weight(1f))
+                if (showPlayActions) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    actionBar()
+                }
             }
         }
 
@@ -259,32 +296,42 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             onDismiss = { showSettings = false },
             onSelect3 = {
                 if (state.gridSize != 3) {
-                    showSettings = false
-                    requestNewGame { viewModel.setGridSize(3) }
+                    requestNewGame {
+                        showSettings = false
+                        viewModel.setGridSize(3)
+                    }
                 }
             },
             onSelect4 = {
                 if (state.gridSize != 4) {
-                    showSettings = false
-                    requestNewGame { viewModel.setGridSize(4) }
+                    requestNewGame {
+                        showSettings = false
+                        viewModel.setGridSize(4)
+                    }
                 }
             },
             onEasy = {
                 if (state.difficulty != 0) {
-                    showSettings = false
-                    requestNewGame { viewModel.setDifficulty(0) }
+                    requestNewGame {
+                        showSettings = false
+                        viewModel.setDifficulty(0)
+                    }
                 }
             },
             onNormal = {
                 if (state.difficulty != 1) {
-                    showSettings = false
-                    requestNewGame { viewModel.setDifficulty(1) }
+                    requestNewGame {
+                        showSettings = false
+                        viewModel.setDifficulty(1)
+                    }
                 }
             },
             onHard = {
                 if (state.difficulty != 2) {
-                    showSettings = false
-                    requestNewGame { viewModel.setDifficulty(2) }
+                    requestNewGame {
+                        showSettings = false
+                        viewModel.setDifficulty(2)
+                    }
                 }
             },
             onThemeSelected = { i ->
@@ -397,15 +444,59 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             gridSize = state.gridSize,
             solvedByAutoSolve = state.solvedByAutoSolve,
             onDismiss = { viewModel.dismissWin() },
-            onReplay = {
-                viewModel.dismissWin()
-                viewModel.replayLastSolve()
-            },
             onPlayAgain = {
                 viewModel.dismissWin()
                 viewModel.newGame(state.gridSize, state.themeIndex)
             },
         )
+    }
+}
+
+@Composable
+private fun GoalCue(
+    themeIndex: Int,
+    galleryImage: ImageBitmap?,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(10.dp),
+                shadowElevation = 1.dp,
+            ) {
+                PuzzleCompleteImage(
+                    themeIndex = themeIndex,
+                    galleryImage = galleryImage,
+                    modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 10.dp,
+                    contentDescription = null,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Your goal picture",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = "Tap to peek anytime",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                )
+            }
+        }
     }
 }
 

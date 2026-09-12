@@ -3,7 +3,6 @@ package com.slidingpuzzle.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,15 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+/**
+ * Brand + goal peek on the left; undo/settings on the right.
+ * Primary actions (Solve / New) live in [GameActionBar] so this row stays tappable.
+ */
 @Composable
 fun GameHeaderBar(
-    solveEnabled: Boolean,
-    showStop: Boolean,
-    stopIsSkip: Boolean,
     undoEnabled: Boolean,
-    onSolveClick: () -> Unit,
-    onStopClick: () -> Unit,
-    onNewGameClick: () -> Unit,
     onUndoClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onPeekClick: () -> Unit,
@@ -48,19 +43,19 @@ fun GameHeaderBar(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = "Slide",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground,
         )
         Surface(
             onClick = onPeekClick,
-            modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(9.dp),
+            modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(12.dp),
             tonalElevation = 2.dp,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Box {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -72,10 +67,10 @@ fun GameHeaderBar(
                     tint = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(2.dp)
-                        .size(14.dp)
+                        .padding(3.dp)
+                        .size(15.dp)
                         .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                        .padding(1.dp),
+                        .padding(1.5.dp),
                 )
             }
         }
@@ -83,7 +78,7 @@ fun GameHeaderBar(
         FilledTonalIconButton(
             onClick = onUndoClick,
             enabled = undoEnabled,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(44.dp),
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Undo,
@@ -92,34 +87,12 @@ fun GameHeaderBar(
         }
         FilledTonalIconButton(
             onClick = onSettingsClick,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(44.dp),
         ) {
             Icon(
                 imageVector = Icons.Rounded.Tune,
                 contentDescription = "Puzzle settings",
             )
-        }
-        if (showStop) {
-            FilledTonalButton(
-                onClick = onStopClick,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(if (stopIsSkip) "Skip" else "Stop")
-            }
-        } else {
-            FilledTonalButton(
-                onClick = onSolveClick,
-                enabled = solveEnabled,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text("Solve")
-            }
-        }
-        Button(
-            onClick = onNewGameClick,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text("New")
         }
     }
 }

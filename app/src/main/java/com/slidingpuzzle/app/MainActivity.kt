@@ -4,12 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import com.slidingpuzzle.app.presentation.PuzzleViewModel
-import com.slidingpuzzle.app.ui.PuzzleScreen
+import com.slidingpuzzle.app.ui.SlidingPuzzleApp
 import com.slidingpuzzle.app.ui.theme.SlidingPuzzleTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,9 +19,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SlidingPuzzleTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    PuzzleScreen(puzzleViewModel)
-                }
+                SlidingPuzzleApp(puzzleViewModel)
             }
         }
     }

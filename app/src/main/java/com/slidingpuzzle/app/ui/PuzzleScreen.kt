@@ -56,14 +56,16 @@ import com.slidingpuzzle.app.ui.components.SolveStatusMode
 import com.slidingpuzzle.app.ui.components.SolvingIndicator
 import com.slidingpuzzle.app.ui.dialogs.ConfirmNewGameDialog
 import com.slidingpuzzle.app.ui.dialogs.ConfirmSolveDialog
-import com.slidingpuzzle.app.ui.dialogs.IntroDialog
 import com.slidingpuzzle.app.ui.dialogs.SolverMessageDialog
 import com.slidingpuzzle.app.ui.dialogs.WinDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PuzzleScreen(viewModel: PuzzleViewModel) {
+fun PuzzleScreen(
+    viewModel: PuzzleViewModel,
+    onNavigateHome: () -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -114,6 +116,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
         val header: @Composable () -> Unit = {
             GameHeaderBar(
                 undoEnabled = state.canUndo,
+                onHomeClick = onNavigateHome,
                 onUndoClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.undo()
@@ -392,10 +395,6 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             },
             onDismiss = { pendingSolve = false },
         )
-    }
-
-    if (state.showIntro) {
-        IntroDialog(onDismiss = { viewModel.dismissIntro() })
     }
 
     val solverMsg = state.solverMessage

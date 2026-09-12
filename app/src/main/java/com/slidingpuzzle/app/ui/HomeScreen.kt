@@ -1,0 +1,243 @@
+package com.slidingpuzzle.app.ui
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.slidingpuzzle.app.presentation.PuzzleThemes
+import com.slidingpuzzle.app.presentation.PuzzleUiState
+import com.slidingpuzzle.app.ui.artwork.PuzzleCompleteImage
+import com.slidingpuzzle.app.ui.util.formatElapsedGameTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun HomeScreen(
+    state: PuzzleUiState,
+    onContinue: () -> Unit,
+    onNewPuzzle: () -> Unit,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val galleryBitmap = rememberHomeGalleryBitmap(context, state.galleryImageUri)
+    val canContinue = state.moves > 0 && !state.gameWon
+    val pictureLabel = when {
+        state.galleryImageUri != null -> "Your photo"
+        else -> PuzzleThemes.names.getOrElse(state.themeIndex) { "Puzzle" }
+    }
+    val difficultyLabel = when (state.difficulty) {
+        0 -> "Easy"
+        2 -> "Hard"
+        else -> "Normal"
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.background,
+                    ),
+                ),
+            ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Slide",
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Slide tiles into place. Match the picture.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f),
+                shape = RoundedCornerShape(28.dp),
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+            ) {
+                PuzzleCompleteImage(
+                    themeIndex = state.themeIndex,
+                    galleryImage = galleryBitmap,
+                    modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 28.dp,
+                    contentDescription = "Current puzzle picture",
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "$pictureLabel · ${state.gridSize}×${state.gridSize} · $difficultyLabel",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+
+            if (canContinue) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "In progress · ${state.moves} moves · ${formatElapsedGameTime(state.elapsedSeconds)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            if (canContinue) {
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text("Continue")
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onNewPuzzle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text("New puzzle")
+                }
+            } else {
+                Button(
+                    onClick = onPlay,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text(if (state.gameWon) "Play again" else "Play")
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                FilledTonalButton(
+                    onClick = onNewPuzzle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text("Shuffle a new board")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+            HowToPlayCard()
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun HowToPlayCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "How to play",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            HowToLine("Tap or swipe a tile next to the empty space.")
+            HowToLine("Use the goal picture anytime — peek from the header.")
+            HowToLine("Hints and praise sounds help you along the way.")
+            HowToLine("Progress is saved if you leave the app.")
+        }
+    }
+}
+
+@Composable
+private fun HowToLine(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "•",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+        )
+    }
+}
+
+@Composable
+private fun rememberHomeGalleryBitmap(
+    context: android.content.Context,
+    uriString: String?,
+): ImageBitmap? {
+    val s = uriString ?: return null
+    val state = produceState<ImageBitmap?>(initialValue = GalleryImageCache.get(s), key1 = s) {
+        val cached = GalleryImageCache.get(s)
+        if (cached != null) {
+            value = cached
+            return@produceState
+        }
+        val uri = runCatching { Uri.parse(s) }.getOrNull() ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            GalleryImageCache.decode(context, uri)
+        }?.also { GalleryImageCache.put(s, it) }
+    }
+    return state.value
+}

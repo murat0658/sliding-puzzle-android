@@ -244,14 +244,14 @@ fun PuzzleScreen(
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    // Vertically center the board group on tall screens so empty
-                    // space frames the puzzle instead of dumping everything to the top.
-                    val reserveForExtras = if (showPostWin) 168.dp else 56.dp
-                    val side = minOf(maxWidth, (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.72f))
+                    // Keep the board near the stats; leftover height sits above the action bar.
+                    val reserveForExtras = if (showPostWin) 168.dp else 48.dp
+                    val side = minOf(maxWidth, (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.78f))
                     Column(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .fillMaxWidth(),
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         PuzzleBoard(
@@ -260,7 +260,7 @@ fun PuzzleScreen(
                             onTileClick = { idx -> viewModel.onTileClick(idx) },
                             modifier = Modifier.size(side),
                         )
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         if (showPostWin) {
                             postWin()
                         } else {
@@ -461,40 +461,35 @@ private fun GoalCue(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(8.dp),
                 shadowElevation = 1.dp,
             ) {
                 PuzzleCompleteImage(
                     themeIndex = themeIndex,
                     galleryImage = galleryImage,
                     modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 10.dp,
+                    cornerRadius = 8.dp,
                     contentDescription = null,
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Your goal picture",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = "Tap to peek anytime",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                )
-            }
+            Text(
+                text = "Tap to peek at the goal",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

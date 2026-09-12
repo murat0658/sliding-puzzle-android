@@ -1,7 +1,9 @@
 package com.slidingpuzzle.app.ui
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +21,24 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -38,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.slidingpuzzle.app.presentation.PuzzleThemes
 import com.slidingpuzzle.app.presentation.PuzzleUiState
 import com.slidingpuzzle.app.ui.artwork.PuzzleCompleteImage
+import com.slidingpuzzle.app.ui.components.DifficultySection
+import com.slidingpuzzle.app.ui.components.GridSizeSection
 import com.slidingpuzzle.app.ui.util.formatElapsedGameTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,6 +62,12 @@ fun HomeScreen(
     onContinue: () -> Unit,
     onNewPuzzle: () -> Unit,
     onPlay: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSelectGrid3: () -> Unit,
+    onSelectGrid4: () -> Unit,
+    onEasy: () -> Unit,
+    onNormal: () -> Unit,
+    onHard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -62,6 +82,8 @@ fun HomeScreen(
         2 -> "Hard"
         else -> "Normal"
     }
+    var showHowTo by remember { mutableStateOf(false) }
+    val movesLabel = if (state.moves == 1) "1 move" else "${state.moves} moves"
 
     Box(
         modifier = modifier
@@ -81,16 +103,28 @@ fun HomeScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(modifier = Modifier.weight(1f))
+                FilledTonalIconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Puzzle settings",
+                    )
+                }
+            }
+
             Text(
                 text = "Slide",
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Slide tiles into place. Match the picture.",
                 style = MaterialTheme.typography.bodyLarge,
@@ -98,7 +132,7 @@ fun HomeScreen(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Surface(
                 modifier = Modifier
@@ -117,7 +151,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = "$pictureLabel · ${state.gridSize}×${state.gridSize} · $difficultyLabel",
                 style = MaterialTheme.typography.labelLarge,
@@ -125,15 +159,39 @@ fun HomeScreen(
             )
 
             if (canContinue) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "In progress · ${state.moves} moves · ${formatElapsedGameTime(state.elapsedSeconds)}",
+                    text = "In progress · $movesLabel · ${formatElapsedGameTime(state.elapsedSeconds)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "Quick setup",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            )
+            GridSizeSection(
+                selectedSize = state.gridSize,
+                onSelect3 = onSelectGrid3,
+                onSelect4 = onSelectGrid4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            DifficultySection(
+                difficulty = state.difficulty,
+                onEasy = onEasy,
+                onNormal = onNormal,
+                onHard = onHard,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
 
             if (canContinue) {
                 Button(
@@ -173,30 +231,51 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
-            HowToPlayCard()
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+            HowToPlayCard(
+                expanded = showHowTo,
+                onToggle = { showHowTo = !showHowTo },
+            )
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun HowToPlayCard() {
+private fun HowToPlayCard(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "How to play",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            HowToLine("Tap or swipe a tile next to the empty space.")
-            HowToLine("Use the goal picture anytime — peek from the header.")
-            HowToLine("Hints and praise sounds help you along the way.")
-            HowToLine("Progress is saved if you leave the app.")
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "How to play",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Hide how to play" else "Show how to play",
+                )
+            }
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    HowToLine("Tap or swipe a tile next to the empty space.")
+                    HowToLine("Peek the goal picture anytime from the header.")
+                    HowToLine("Hints and praise sounds help you along the way.")
+                    HowToLine("Progress is saved if you leave the app.")
+                }
+            }
         }
     }
 }

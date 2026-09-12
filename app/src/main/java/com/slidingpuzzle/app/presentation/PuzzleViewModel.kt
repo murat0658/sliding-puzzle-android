@@ -83,6 +83,43 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun newGame(gridSize: Int, themeIndex: Int) {
+        beginGame(
+            gridSize = gridSize,
+            themeIndex = themeIndex,
+            difficulty = null,
+            galleryUri = null,
+            keepGallery = true,
+            seed = null,
+            isDaily = false,
+            dailyDayKey = null,
+        )
+    }
+
+    /** Shared 3×3 board for today — same seed/theme for every player. */
+    fun startDailyChallenge() {
+        val spec = DailyChallenge.forDate()
+        beginGame(
+            gridSize = spec.gridSize,
+            themeIndex = spec.themeIndex,
+            difficulty = spec.difficulty,
+            galleryUri = null,
+            keepGallery = false,
+            seed = spec.seed,
+            isDaily = true,
+            dailyDayKey = spec.dayKey,
+        )
+    }
+
+    private fun beginGame(
+        gridSize: Int,
+        themeIndex: Int,
+        difficulty: Int?,
+        galleryUri: String?,
+        keepGallery: Boolean,
+        seed: Long?,
+        isDaily: Boolean,
+        dailyDayKey: String?,
+    ) {
         timerJob?.cancel()
         solveJob?.cancel()
         solveStatsJob?.cancel()
@@ -91,11 +128,16 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         clearPreSolve()
         val previous = _uiState.value
         val seeded = previous.tiles.isEmpty()
-        val difficulty = if (seeded) prefs.difficulty() else previous.difficulty
+        val resolvedDifficulty = difficulty
+            ?: if (seeded) prefs.difficulty() else previous.difficulty
         val numbers = if (seeded) prefs.showTileNumbers() else previous.showTileNumbers
         val hints = if (seeded) prefs.showMoveHints() else previous.showMoveHints
-        val gallery = if (seeded) prefs.galleryUri() else previous.galleryImageUri
-        game.reset(gridSize = gridSize, difficulty = difficulty)
+        val gallery = when {
+            !keepGallery -> galleryUri
+            seeded -> prefs.galleryUri()
+            else -> previous.galleryImageUri
+        }
+        game.reset(gridSize = gridSize, difficulty = resolvedDifficulty, seed = seed)
         gameStartState = game.copyState()
         moveHistory.clear()
         undoStack.clear()
@@ -107,7 +149,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             gridSize = gridSize,
             themeIndex = themeIndex,
             galleryImageUri = gallery,
-            difficulty = difficulty,
+            difficulty = resolvedDifficulty,
             tiles = game.tilesSnapshot(),
             moves = 0,
             elapsedSeconds = 0,
@@ -138,6 +180,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solverMessage = null,
             praiseEvent = null,
             nearComplete = false,
+            isDailyChallenge = isDaily,
+            dailyDayKey = dailyDayKey,
         ).withCareer()
         persist()
         refreshHint()
@@ -146,12 +190,12 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     /** Fresh shuffle; advances built-in pictures so the next open feels different. */
     fun nextPuzzle() {
         val s = _uiState.value
-        val nextTheme = if (s.galleryImageUri != null) {
+        val nextTheme = if (s.galleryImageUri != null && !s.isDailyChallenge) {
             s.themeIndex
         } else {
             (s.themeIndex + 1) % PuzzleThemes.COUNT
         }
-        newGame(s.gridSize, nextTheme)
+        newGame(s.gridSize.coerceAtLeast(3), nextTheme)
     }
 
     fun setGridSize(size: Int) {
@@ -593,6 +637,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             canReplay = won && moveHistory.isNotEmpty(),
             showIntro = !prefs.seenIntro(),
             nearComplete = !won && correct >= (totalTiles - 1).coerceAtLeast(1),
+            isDailyChallenge = prefs.loadIsDaily(),
+            dailyDayKey = prefs.loadDailyDayKey(),
         ).withCareer()
         if (!won) {
             refreshHint()
@@ -693,6 +739,10 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (!fromAutoSolve) {
             prefs.recordManualClear(score, stars, totalMoves, secs)
+            val dailyKey = _uiState.value.dailyDayKey
+            if (_uiState.value.isDailyChallenge && dailyKey != null) {
+                prefs.recordDailyClear(dailyKey)
+            }
             _uiState.update { it.withCareer() }
             emitPraise(PraiseEvent(PraiseKind.Win))
         }
@@ -801,17 +851,27 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solvedByAutoSolve = s.solvedByAutoSolve,
             history = moveHistory,
             undoStack = undoStack,
+            isDailyChallenge = s.isDailyChallenge,
+            dailyDayKey = s.dailyDayKey,
         )
     }
 
     private fun PuzzleUiState.withCareer(): PuzzleUiState {
         val career = prefs.loadCareer()
+        val today = DailyChallenge.forDate().dayKey
+        val yesterday = runCatching {
+            java.time.LocalDate.parse(today).minusDays(1).toString()
+        }.getOrNull()
+        val streakAlive = career.dailyClearedDay == today || career.dailyClearedDay == yesterday
+        val shownStreak = if (streakAlive) career.streak else 0
         return copy(
             careerClears = career.clears,
             careerBestScore = career.bestScore,
             careerBestStars = career.bestStars,
             careerBestMoves = career.bestMoves,
             careerBestTimeSeconds = career.bestTimeSeconds,
+            dailyStreak = shownStreak,
+            dailyClearedToday = career.isDailyCleared(today),
         )
     }
 }

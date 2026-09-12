@@ -65,6 +65,7 @@ fun HomeScreen(
     onContinue: () -> Unit,
     onNewPuzzle: () -> Unit,
     onPlay: () -> Unit,
+    onDaily: () -> Unit,
     onOpenSettings: () -> Unit,
     onPickPhoto: () -> Unit,
     onClearPhoto: () -> Unit,
@@ -196,6 +197,13 @@ fun HomeScreen(
                 CareerStrip(state = state)
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+            DailyCard(
+                clearedToday = state.dailyClearedToday,
+                streak = state.dailyStreak,
+                onDaily = onDaily,
+            )
+
             Spacer(modifier = Modifier.height(18.dp))
             Text(
                 text = "Quick setup",
@@ -307,6 +315,59 @@ private fun CareerStrip(state: PuzzleUiState) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+            if (state.dailyStreak > 0) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (state.dailyStreak == 1) {
+                        "Daily streak: 1 day"
+                    } else {
+                        "Daily streak: ${state.dailyStreak} days"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyCard(
+    clearedToday: Boolean,
+    streak: Int,
+    onDaily: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = "Today’s puzzle",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = when {
+                    clearedToday && streak > 1 -> "Cleared · $streak-day streak"
+                    clearedToday -> "Cleared for today"
+                    streak > 0 -> "Keep your $streak-day streak going"
+                    else -> "One shared 3×3 board for everyone today"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onDaily,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(if (clearedToday) "Play today’s again" else "Play today’s")
             }
         }
     }

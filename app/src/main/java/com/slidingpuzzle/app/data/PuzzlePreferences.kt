@@ -45,6 +45,8 @@ class PuzzlePreferences(context: Context) {
         bestStars = prefs.getInt(KEY_BEST_STARS, -1).takeIf { it in 1..3 },
         bestMoves = prefs.getInt(KEY_BEST_MOVES, -1).takeIf { it > 0 },
         bestTimeSeconds = prefs.getLong(KEY_BEST_TIME, -1L).takeIf { it >= 0L },
+        streak = prefs.getInt(KEY_STREAK, 0).coerceAtLeast(0),
+        dailyClearedDay = prefs.getString(KEY_DAILY_CLEARED, null),
     )
 
     fun recordManualClear(score: Int, stars: Int, moves: Int, elapsedSeconds: Long) {
@@ -63,6 +65,27 @@ class PuzzlePreferences(context: Context) {
             .apply()
     }
 
+    /**
+     * Counts at most once per day. Continues the streak when yesterday was cleared.
+     */
+    fun recordDailyClear(dayKey: String): Int {
+        val lastClearDay = prefs.getString(KEY_STREAK_DAY, null)
+        if (lastClearDay == dayKey) {
+            return prefs.getInt(KEY_STREAK, 0).coerceAtLeast(0)
+        }
+        val yesterday = runCatching {
+            java.time.LocalDate.parse(dayKey).minusDays(1).toString()
+        }.getOrNull()
+        val current = prefs.getInt(KEY_STREAK, 0).coerceAtLeast(0)
+        val next = if (lastClearDay != null && lastClearDay == yesterday) current + 1 else 1
+        prefs.edit()
+            .putInt(KEY_STREAK, next)
+            .putString(KEY_STREAK_DAY, dayKey)
+            .putString(KEY_DAILY_CLEARED, dayKey)
+            .apply()
+        return next
+    }
+
     fun saveGame(
         tiles: IntArray,
         startState: IntArray,
@@ -75,6 +98,8 @@ class PuzzlePreferences(context: Context) {
         solvedByAutoSolve: Boolean,
         history: List<Int>,
         undoStack: List<Int>,
+        isDailyChallenge: Boolean,
+        dailyDayKey: String?,
     ) {
         prefs.edit()
             .putString(KEY_TILES, tiles.joinToString(","))
@@ -88,6 +113,8 @@ class PuzzlePreferences(context: Context) {
             .putBoolean(KEY_AUTO, solvedByAutoSolve)
             .putString(KEY_HISTORY, history.joinToString(","))
             .putString(KEY_UNDO, undoStack.joinToString(","))
+            .putBoolean(KEY_IS_DAILY, isDailyChallenge)
+            .putString(KEY_DAILY_KEY, dailyDayKey)
             .apply()
     }
 
@@ -102,6 +129,8 @@ class PuzzlePreferences(context: Context) {
     fun loadAuto(): Boolean = prefs.getBoolean(KEY_AUTO, false)
     fun loadHistory(): List<Int> = parseInts(prefs.getString(KEY_HISTORY, null))?.toList().orEmpty()
     fun loadUndo(): List<Int> = parseInts(prefs.getString(KEY_UNDO, null))?.toList().orEmpty()
+    fun loadIsDaily(): Boolean = prefs.getBoolean(KEY_IS_DAILY, false)
+    fun loadDailyDayKey(): String? = prefs.getString(KEY_DAILY_KEY, null)
 
     private fun parseInts(raw: String?): IntArray? {
         if (raw.isNullOrBlank()) return null
@@ -139,6 +168,11 @@ class PuzzlePreferences(context: Context) {
         const val KEY_BEST_STARS = "best_stars"
         const val KEY_BEST_MOVES = "best_moves"
         const val KEY_BEST_TIME = "best_time"
+        const val KEY_STREAK = "daily_streak"
+        const val KEY_STREAK_DAY = "daily_streak_day"
+        const val KEY_DAILY_CLEARED = "daily_cleared_day"
+        const val KEY_IS_DAILY = "is_daily"
+        const val KEY_DAILY_KEY = "daily_key"
     }
 }
 
@@ -148,6 +182,10 @@ data class CareerStats(
     val bestStars: Int? = null,
     val bestMoves: Int? = null,
     val bestTimeSeconds: Long? = null,
+    val streak: Int = 0,
+    val dailyClearedDay: String? = null,
 ) {
     val hasClears: Boolean get() = clears > 0
+
+    fun isDailyCleared(dayKey: String): Boolean = dailyClearedDay == dayKey
 }

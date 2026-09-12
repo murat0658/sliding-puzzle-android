@@ -9,7 +9,7 @@ class PuzzleGame {
 
     val gridSize: Int get() = engine.gridSize
 
-    fun reset(gridSize: Int, difficulty: Int = 1) {
+    fun reset(gridSize: Int, difficulty: Int = 1, seed: Long? = null) {
         engine = PuzzleEngine(gridSize)
         // 4×4 becomes extremely hard if we random-walk too far from solved.
         // Keep it solvable by design (random walk), but with a reasonable distance
@@ -28,7 +28,8 @@ class PuzzleGame {
             }
             else -> gridSize * gridSize * 40
         }
-        engine.shuffle(randomMoves = moves)
+        val rng = seed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default
+        engine.shuffle(randomMoves = moves, rng = rng)
     }
 
     fun tryMove(index: Int): Boolean = engine.tryMove(index)

@@ -41,6 +41,10 @@ data class PuzzleUiState(
     val careerBestStars: Int? = null,
     val careerBestMoves: Int? = null,
     val careerBestTimeSeconds: Long? = null,
+    val dailyStreak: Int = 0,
+    val dailyClearedToday: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyDayKey: String? = null,
 ) {
     val inputLocked: Boolean get() = gameWon || isAutoSolving || isReplaying
 

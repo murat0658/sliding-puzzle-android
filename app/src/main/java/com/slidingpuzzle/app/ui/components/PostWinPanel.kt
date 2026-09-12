@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,9 +41,11 @@ fun PostWinPanel(
     seconds: Long,
     solvedByAutoSolve: Boolean,
     personalBest: Boolean,
+    isDaily: Boolean,
     canReplay: Boolean,
     onNextPuzzle: () -> Unit,
     onReplay: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -61,6 +64,7 @@ fun PostWinPanel(
                 text = when {
                     solvedByAutoSolve -> "Solved for you"
                     personalBest -> "New personal best!"
+                    isDaily -> "Daily cleared!"
                     else -> "Nice clear!"
                 },
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -116,6 +120,17 @@ fun PostWinPanel(
                     ) {
                         Text("Replay")
                     }
+                }
+            }
+            if (!solvedByAutoSolve) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onShare,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                ) {
+                    Text("Share")
                 }
             }
         }

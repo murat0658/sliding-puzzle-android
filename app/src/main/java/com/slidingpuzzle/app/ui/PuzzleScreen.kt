@@ -43,11 +43,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.slidingpuzzle.app.presentation.PuzzleThemes
+import com.slidingpuzzle.app.presentation.PuzzleUiState
 import com.slidingpuzzle.app.presentation.PuzzleViewModel
 import com.slidingpuzzle.app.ui.artwork.PuzzleCompleteImage
 import com.slidingpuzzle.app.ui.board.PuzzleBoard
 import com.slidingpuzzle.app.ui.components.GameActionBar
 import com.slidingpuzzle.app.ui.components.GameHeaderBar
+import com.slidingpuzzle.app.ui.util.formatElapsedGameTime
 import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.components.GameStatsRow
 import com.slidingpuzzle.app.ui.components.PostWinPanel
@@ -198,9 +201,11 @@ fun PuzzleScreen(
                     seconds = state.elapsedSeconds,
                     solvedByAutoSolve = state.solvedByAutoSolve,
                     personalBest = state.lastWasPersonalBest,
+                    isDaily = state.isDailyChallenge,
                     canReplay = state.canReplay,
                     onNextPuzzle = { viewModel.nextPuzzle() },
                     onReplay = { viewModel.replayLastSolve() },
+                    onShare = { shareWinResult(context, state) },
                 )
             }
         }
@@ -245,7 +250,7 @@ fun PuzzleScreen(
                         .fillMaxWidth(),
                 ) {
                     // Keep the board near the stats; leftover height sits above the action bar.
-                    val reserveForExtras = if (showPostWin) 168.dp else 48.dp
+                    val reserveForExtras = if (showPostWin) 220.dp else 48.dp
                     val side = minOf(maxWidth, (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.78f))
                     Column(
                         modifier = Modifier
@@ -524,4 +529,26 @@ private fun rememberGalleryBitmap(
         value = bmp
     }
     return state.value
+}
+
+private fun shareWinResult(context: android.content.Context, state: PuzzleUiState) {
+    val picture = when {
+        state.galleryImageUri != null -> "my photo"
+        else -> PuzzleThemes.names.getOrElse(state.themeIndex) { "a picture" }
+    }
+    val kind = if (state.isDailyChallenge) "today’s Slide daily" else "a Slide puzzle"
+    val scoreBit = state.lastScore?.let { " · $it pts" }.orEmpty()
+    val starsBit = state.lastStars?.let { " · ${"★".repeat(it)}" }.orEmpty()
+    val text = buildString {
+        append("I cleared $kind ($picture) in ${state.moves} moves")
+        append(" · ${formatElapsedGameTime(state.elapsedSeconds)}")
+        append(scoreBit)
+        append(starsBit)
+        append(".")
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share your clear"))
 }

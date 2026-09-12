@@ -106,6 +106,13 @@ fun SlidingPuzzleApp(viewModel: PuzzleViewModel) {
                             }
                             destination = AppDestination.Play
                         },
+                        onDaily = {
+                            if (state.showIntro) viewModel.dismissIntro()
+                            requestHomeNewGame {
+                                viewModel.startDailyChallenge()
+                                destination = AppDestination.Play
+                            }
+                        },
                         onOpenSettings = { showHomeSettings = true },
                         onPickPhoto = { picker.launch(arrayOf("image/*")) },
                         onClearPhoto = { viewModel.clearGalleryImage() },

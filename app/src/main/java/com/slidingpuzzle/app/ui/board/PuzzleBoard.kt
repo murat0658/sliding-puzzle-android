@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import com.slidingpuzzle.app.R
+import com.slidingpuzzle.app.presentation.PuzzleThemes
 import com.slidingpuzzle.app.presentation.PuzzleUiState
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -73,7 +74,7 @@ fun PuzzleBoard(
             else -> null
         }
     } else null
-    val proceduralThemeIndex = state.themeIndex - 3
+    val proceduralThemeIndex = PuzzleThemes.proceduralIndex(state.themeIndex)
     val haptics = LocalHapticFeedback.current
     val nearTransition = rememberInfiniteTransition(label = "nearComplete")
     val nearPulseRaw by nearTransition.animateFloat(

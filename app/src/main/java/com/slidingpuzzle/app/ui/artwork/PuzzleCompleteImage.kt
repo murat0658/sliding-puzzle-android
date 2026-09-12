@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slidingpuzzle.app.R
+import com.slidingpuzzle.app.presentation.PuzzleThemes
 
 @Composable
 fun PuzzleCompleteImage(
@@ -58,7 +59,7 @@ fun PuzzleCompleteImage(
             }
             else -> {
                 PuzzleArtwork(
-                    themeIndex = themeIndex - 3,
+                    themeIndex = PuzzleThemes.proceduralIndex(themeIndex),
                     modifier = Modifier.fillMaxSize(),
                 )
             }

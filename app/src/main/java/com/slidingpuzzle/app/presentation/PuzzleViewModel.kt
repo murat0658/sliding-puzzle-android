@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.slidingpuzzle.app.audio.PraiseSpeaker
+import com.slidingpuzzle.app.audio.PraiseSfx
 import com.slidingpuzzle.app.data.PuzzlePreferences
 import com.slidingpuzzle.app.game.PuzzleGame
 import com.slidingpuzzle.app.game.PuzzleSolver
@@ -28,6 +29,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     private val prefs = PuzzlePreferences(application)
     private val game = PuzzleGame()
     private val praiseSpeaker = PraiseSpeaker(application)
+    private val praiseSfx = PraiseSfx()
     private val _uiState = MutableStateFlow(PuzzleUiState())
     val uiState: StateFlow<PuzzleUiState> = _uiState.asStateFlow()
 
@@ -54,6 +56,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         praiseSpeaker.setEnabled(prefs.soundEnabled())
+        praiseSfx.setEnabled(prefs.soundEnabled())
         if (!restoreIfPossible()) {
             newGame(
                 gridSize = prefs.gridSize(),
@@ -64,6 +67,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         praiseSpeaker.release()
+        praiseSfx.release()
         super.onCleared()
     }
 
@@ -145,6 +149,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         praiseClearJob?.cancel()
         val sound = if (seeded) prefs.soundEnabled() else previous.soundEnabled
         praiseSpeaker.setEnabled(sound)
+        praiseSfx.setEnabled(sound)
         _uiState.value = PuzzleUiState(
             gridSize = gridSize,
             themeIndex = themeIndex,
@@ -244,6 +249,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setSoundEnabled(enabled: Boolean) {
         praiseSpeaker.setEnabled(enabled)
+        praiseSfx.setEnabled(enabled)
         _uiState.update { it.copy(soundEnabled = enabled) }
         persist()
     }
@@ -610,6 +616,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         if (won) praisedKinds += PraiseKind.Win
         val sound = prefs.soundEnabled()
         praiseSpeaker.setEnabled(sound)
+        praiseSfx.setEnabled(sound)
         _uiState.value = PuzzleUiState(
             gridSize = grid,
             themeIndex = prefs.themeIndex().coerceIn(0, PuzzleThemes.COUNT - 1),
@@ -779,7 +786,11 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun emitPraise(event: PraiseEvent) {
         praisedKinds += event.kind
-        praiseSpeaker.speak(event.kind)
+        praiseSfx.play(event.kind)
+        // Chirps cover mid-game; keep spoken praise for the clear only.
+        if (event.kind == PraiseKind.Win) {
+            praiseSpeaker.speak(event.kind)
+        }
         praiseClearJob?.cancel()
         _uiState.update { it.copy(praiseEvent = event) }
         praiseClearJob = viewModelScope.launch {

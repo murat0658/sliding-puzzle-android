@@ -21,17 +21,22 @@ fun PuzzleArtwork(themeIndex: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** [themeIndex] is the procedural index (0 = Aurora), not the global theme id. */
 fun DrawScope.drawPuzzleArtwork(themeIndex: Int) {
-    val theme = themeIndex.mod(6)
     val w = size.width
     val h = size.height
-    when (theme) {
+    when (themeIndex.coerceAtLeast(0)) {
         0 -> drawAurora(w, h)
         1 -> drawSunset(w, h)
         2 -> drawForest(w, h)
         3 -> drawOcean(w, h)
         4 -> drawEmber(w, h)
-        else -> drawLilac(w, h)
+        5 -> drawLilac(w, h)
+        6 -> drawMeadow(w, h)
+        7 -> drawCoral(w, h)
+        8 -> drawMist(w, h)
+        9 -> drawCanyon(w, h)
+        else -> drawMidnight(w, h)
     }
 }
 
@@ -168,4 +173,130 @@ private fun DrawScope.drawLilac(w: Float, h: Float) {
             center = Offset(cx, cy),
         )
     }
+}
+
+private fun DrawScope.drawMeadow(w: Float, h: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color(0xFFA8DADC),
+            0.4f to Color(0xFF457B9D),
+            0.7f to Color(0xFF2A9D8F),
+            1f to Color(0xFF264653),
+        ),
+        size = Size(w, h),
+    )
+    repeat(7) { i ->
+        val x = w * (0.08f + i * 0.13f)
+        drawCircle(
+            color = Color(0xFFE9C46A).copy(alpha = 0.55f),
+            radius = w * 0.035f,
+            center = Offset(x, h * (0.62f + (i % 3) * 0.06f)),
+        )
+    }
+}
+
+private fun DrawScope.drawCoral(w: Float, h: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color(0xFFFFCAD4),
+            0.45f to Color(0xFFFF8FAB),
+            1f to Color(0xFFFB6F92),
+        ),
+        size = Size(w, h),
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFE5EC).copy(alpha = 0.9f), Color.Transparent),
+            center = Offset(w * 0.3f, h * 0.35f),
+            radius = w * 0.4f,
+        ),
+        radius = w * 0.4f,
+        center = Offset(w * 0.3f, h * 0.35f),
+    )
+    drawCircle(
+        color = Color(0xFFC9184A).copy(alpha = 0.35f),
+        radius = w * 0.18f,
+        center = Offset(w * 0.72f, h * 0.68f),
+    )
+}
+
+private fun DrawScope.drawMist(w: Float, h: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color(0xFFE8EEF2),
+            0.5f to Color(0xFFB8C5D6),
+            1f to Color(0xFF6B7C93),
+        ),
+        size = Size(w, h),
+    )
+    repeat(3) { i ->
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.45f), Color.Transparent),
+                center = Offset(w * (0.25f + i * 0.25f), h * (0.4f + i * 0.08f)),
+                radius = w * 0.35f,
+            ),
+            radius = w * 0.35f,
+            center = Offset(w * (0.25f + i * 0.25f), h * (0.4f + i * 0.08f)),
+        )
+    }
+}
+
+private fun DrawScope.drawCanyon(w: Float, h: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color(0xFFF4A261),
+            0.35f to Color(0xFFE76F51),
+            0.7f to Color(0xFF9C6644),
+            1f to Color(0xFF6D4C41),
+        ),
+        size = Size(w, h),
+    )
+    val ridge = Path().apply {
+        moveTo(0f, h * 0.55f)
+        lineTo(w * 0.25f, h * 0.4f)
+        lineTo(w * 0.5f, h * 0.58f)
+        lineTo(w * 0.75f, h * 0.38f)
+        lineTo(w, h * 0.52f)
+        lineTo(w, h)
+        lineTo(0f, h)
+        close()
+    }
+    drawPath(ridge, Color(0xFF8D6E63).copy(alpha = 0.55f))
+}
+
+private fun DrawScope.drawMidnight(w: Float, h: Float) {
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color(0xFF0B1026),
+            0.55f to Color(0xFF1B2545),
+            1f to Color(0xFF3D405B),
+        ),
+        size = Size(w, h),
+    )
+    val stars = listOf(
+        0.15f to 0.18f,
+        0.32f to 0.12f,
+        0.55f to 0.22f,
+        0.72f to 0.15f,
+        0.88f to 0.28f,
+        0.42f to 0.35f,
+        0.65f to 0.4f,
+    )
+    stars.forEach { (sx, sy) ->
+        drawCircle(
+            color = Color.White.copy(alpha = 0.75f),
+            radius = w * 0.012f,
+            center = Offset(w * sx, h * sy),
+        )
+    }
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFE0E1DD).copy(alpha = 0.85f), Color.Transparent),
+            center = Offset(w * 0.78f, h * 0.2f),
+            radius = w * 0.18f,
+        ),
+        radius = w * 0.18f,
+        center = Offset(w * 0.78f, h * 0.2f),
+    )
 }

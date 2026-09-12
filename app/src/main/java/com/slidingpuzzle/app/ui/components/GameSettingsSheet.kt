@@ -148,7 +148,7 @@ fun GameSettingsSheet(
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggle(
                 title = "Praise sounds",
-                subtitle = "Spoken Awesome / Excellent / Brilliant as you progress",
+                subtitle = "Chirps as you progress; spoken praise on a clear",
                 checked = soundEnabled,
                 onCheckedChange = onSoundEnabledChange,
             )

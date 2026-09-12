@@ -91,7 +91,7 @@ fun GameSettingsSheet(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
             Text(
-                text = "How far the board is shuffled — not the grid size.",
+                text = "Shuffle depth — Hard scores higher when you clear it yourself.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -101,6 +101,7 @@ fun GameSettingsSheet(
                 onEasy = onEasy,
                 onNormal = onNormal,
                 onHard = onHard,
+                showCaption = true,
             )
 
             Spacer(modifier = Modifier.height(20.dp))

@@ -107,6 +107,8 @@ fun SlidingPuzzleApp(viewModel: PuzzleViewModel) {
                             destination = AppDestination.Play
                         },
                         onOpenSettings = { showHomeSettings = true },
+                        onPickPhoto = { picker.launch(arrayOf("image/*")) },
+                        onClearPhoto = { viewModel.clearGalleryImage() },
                         onSelectGrid3 = {
                             requestHomeNewGame { viewModel.setGridSize(3) }
                         },

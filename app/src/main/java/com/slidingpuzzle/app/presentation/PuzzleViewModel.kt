@@ -660,8 +660,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         timerJob?.cancel()
         clearPreSolve()
         val secs = _uiState.value.elapsedSeconds
-        val score = ScoreCalculator.compute(gridSize, totalMoves, secs)
-        val stars = ScoreCalculator.stars(gridSize, totalMoves, secs)
+        val difficulty = _uiState.value.difficulty
+        val score = ScoreCalculator.compute(gridSize, totalMoves, secs, difficulty)
+        val stars = ScoreCalculator.stars(gridSize, totalMoves, secs, difficulty)
         _uiState.update {
             it.copy(
                 showWinOverlay = true,

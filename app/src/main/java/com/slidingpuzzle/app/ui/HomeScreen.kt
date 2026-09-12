@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -33,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +66,8 @@ fun HomeScreen(
     onNewPuzzle: () -> Unit,
     onPlay: () -> Unit,
     onOpenSettings: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onClearPhoto: () -> Unit,
     onSelectGrid3: () -> Unit,
     onSelectGrid4: () -> Unit,
     onEasy: () -> Unit,
@@ -157,6 +162,25 @@ fun HomeScreen(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onPickPhoto,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PhotoLibrary,
+                    contentDescription = null,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (state.galleryImageUri != null) "Change your photo" else "Use your photo")
+            }
+            if (state.galleryImageUri != null) {
+                TextButton(onClick = onClearPhoto) {
+                    Text("Use a built-in picture")
+                }
+            }
 
             if (canContinue) {
                 Spacer(modifier = Modifier.height(6.dp))

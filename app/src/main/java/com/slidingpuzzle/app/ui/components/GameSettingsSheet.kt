@@ -34,6 +34,7 @@ fun GameSettingsSheet(
     galleryImage: ImageBitmap?,
     showTileNumbers: Boolean,
     showMoveHints: Boolean,
+    soundEnabled: Boolean,
     onDismiss: () -> Unit,
     onSelect3: () -> Unit,
     onSelect4: () -> Unit,
@@ -45,6 +46,7 @@ fun GameSettingsSheet(
     onClearGalleryClick: () -> Unit,
     onShowNumbersChange: (Boolean) -> Unit,
     onShowMoveHintsChange: (Boolean) -> Unit,
+    onSoundEnabledChange: (Boolean) -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -122,6 +124,13 @@ fun GameSettingsSheet(
                 subtitle = "Glow and arrow on the next useful slide",
                 checked = showMoveHints,
                 onCheckedChange = onShowMoveHintsChange,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingToggle(
+                title = "Praise sounds",
+                subtitle = "Spoken Awesome / Excellent / Brilliant as you progress",
+                checked = soundEnabled,
+                onCheckedChange = onSoundEnabledChange,
             )
         }
     }

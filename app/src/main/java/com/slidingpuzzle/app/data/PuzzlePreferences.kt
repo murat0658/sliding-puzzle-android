@@ -11,6 +11,7 @@ class PuzzlePreferences(context: Context) {
     fun themeIndex(): Int = prefs.getInt(KEY_THEME, 0)
     fun showTileNumbers(): Boolean = prefs.getBoolean(KEY_NUMBERS, true)
     fun showMoveHints(): Boolean = prefs.getBoolean(KEY_HINTS, true)
+    fun soundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND, true)
     fun galleryUri(): String? = prefs.getString(KEY_GALLERY, null)?.takeIf { it.isNotBlank() }
     fun seenIntro(): Boolean = prefs.getBoolean(KEY_INTRO, false)
 
@@ -20,6 +21,7 @@ class PuzzlePreferences(context: Context) {
         themeIndex: Int,
         showTileNumbers: Boolean,
         showMoveHints: Boolean,
+        soundEnabled: Boolean,
         galleryUri: String?,
     ) {
         prefs.edit()
@@ -28,6 +30,7 @@ class PuzzlePreferences(context: Context) {
             .putInt(KEY_THEME, themeIndex)
             .putBoolean(KEY_NUMBERS, showTileNumbers)
             .putBoolean(KEY_HINTS, showMoveHints)
+            .putBoolean(KEY_SOUND, soundEnabled)
             .putString(KEY_GALLERY, galleryUri)
             .apply()
     }
@@ -93,6 +96,7 @@ class PuzzlePreferences(context: Context) {
         const val KEY_THEME = "theme"
         const val KEY_NUMBERS = "numbers"
         const val KEY_HINTS = "hints"
+        const val KEY_SOUND = "sound"
         const val KEY_GALLERY = "gallery"
         const val KEY_INTRO = "intro"
         const val KEY_TILES = "tiles"

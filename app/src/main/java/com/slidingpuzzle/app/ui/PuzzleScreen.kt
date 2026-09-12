@@ -49,6 +49,7 @@ import com.slidingpuzzle.app.ui.board.PuzzleBoard
 import com.slidingpuzzle.app.ui.components.GameHeaderBar
 import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.components.GameStatsRow
+import com.slidingpuzzle.app.ui.components.PraiseBurstOverlay
 import com.slidingpuzzle.app.ui.components.SolvingIndicator
 import com.slidingpuzzle.app.ui.dialogs.ConfirmNewGameDialog
 import com.slidingpuzzle.app.ui.dialogs.IntroDialog
@@ -214,6 +215,12 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 postWin()
             }
         }
+
+        PraiseBurstOverlay(
+            event = state.praiseEvent,
+            onFinished = { viewModel.clearPraise() },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 
     if (showSettings) {
@@ -225,6 +232,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             galleryImage = galleryBitmap,
             showTileNumbers = state.showTileNumbers,
             showMoveHints = state.showMoveHints,
+            soundEnabled = state.soundEnabled,
             onDismiss = { showSettings = false },
             onSelect3 = {
                 if (state.gridSize != 3) {
@@ -264,6 +272,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
             onClearGalleryClick = { viewModel.clearGalleryImage() },
             onShowNumbersChange = { viewModel.setShowTileNumbers(it) },
             onShowMoveHintsChange = { viewModel.setShowMoveHints(it) },
+            onSoundEnabledChange = { viewModel.setSoundEnabled(it) },
         )
     }
 

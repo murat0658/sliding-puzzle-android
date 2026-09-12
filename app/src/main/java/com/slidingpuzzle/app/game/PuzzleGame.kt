@@ -49,4 +49,6 @@ class PuzzleGame {
     }
 
     fun isSolved(): Boolean = engine.isSolved()
+
+    fun correctlyPlacedCount(): Int = engine.correctlyPlacedCount()
 }

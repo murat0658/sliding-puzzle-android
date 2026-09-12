@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.slidingpuzzle.app.audio.PraiseSpeaker
 import com.slidingpuzzle.app.data.PuzzlePreferences
 import com.slidingpuzzle.app.game.PuzzleGame
 import com.slidingpuzzle.app.game.PuzzleSolver
@@ -20,11 +21,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.ceil
 
 class PuzzleViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = PuzzlePreferences(application)
     private val game = PuzzleGame()
+    private val praiseSpeaker = PraiseSpeaker(application)
     private val _uiState = MutableStateFlow(PuzzleUiState())
     val uiState: StateFlow<PuzzleUiState> = _uiState.asStateFlow()
 
@@ -32,12 +35,14 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     private var solveJob: Job? = null
     private var solveStatsJob: Job? = null
     private var hintJob: Job? = null
+    private var praiseClearJob: Job? = null
     private var hintEpoch: Int = 0
     private var appForeground: Boolean = true
 
     private var gameStartState: IntArray = intArrayOf()
     private val moveHistory: MutableList<Int> = ArrayList(512)
     private val undoStack: MutableList<Int> = ArrayList(512)
+    private val praisedKinds: MutableSet<PraiseKind> = linkedSetOf()
 
     private var preSolveTiles: IntArray? = null
     private var preSolveMoves: Int = 0
@@ -47,12 +52,18 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
     private var preSolveUndo: List<Int> = emptyList()
 
     init {
+        praiseSpeaker.setEnabled(prefs.soundEnabled())
         if (!restoreIfPossible()) {
             newGame(
                 gridSize = prefs.gridSize(),
                 themeIndex = prefs.themeIndex(),
             )
         }
+    }
+
+    override fun onCleared() {
+        praiseSpeaker.release()
+        super.onCleared()
     }
 
     fun setForeground(inForeground: Boolean) {
@@ -87,6 +98,10 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         gameStartState = game.copyState()
         moveHistory.clear()
         undoStack.clear()
+        praisedKinds.clear()
+        praiseClearJob?.cancel()
+        val sound = if (seeded) prefs.soundEnabled() else previous.soundEnabled
+        praiseSpeaker.setEnabled(sound)
         _uiState.value = PuzzleUiState(
             gridSize = gridSize,
             themeIndex = themeIndex,
@@ -105,6 +120,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solvedByAutoSolve = false,
             showTileNumbers = numbers,
             showMoveHints = hints,
+            soundEnabled = sound,
             hintMoveIndex = null,
             canUndo = false,
             canReplay = false,
@@ -115,6 +131,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             showHardSolveDialog = false,
             hardSolveDialogSeen = false,
             solverMessage = null,
+            praiseEvent = null,
+            nearComplete = false,
         )
         persist()
         refreshHint()
@@ -164,6 +182,17 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         if (show) refreshHint() else clearHint()
     }
 
+    fun setSoundEnabled(enabled: Boolean) {
+        praiseSpeaker.setEnabled(enabled)
+        _uiState.update { it.copy(soundEnabled = enabled) }
+        persist()
+    }
+
+    fun clearPraise() {
+        praiseClearJob?.cancel()
+        _uiState.update { it.copy(praiseEvent = null) }
+    }
+
     fun dismissWin() {
         _uiState.update { it.copy(showWinOverlay = false, canReplay = moveHistory.isNotEmpty()) }
         persist()
@@ -183,12 +212,16 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (moveHistory.isNotEmpty()) moveHistory.removeAt(moveHistory.lastIndex)
         val newMoves = (s.moves - 1).coerceAtLeast(0)
+        val correct = game.correctlyPlacedCount()
+        val totalTiles = s.gridSize * s.gridSize - 1
+        val near = correct >= (totalTiles - 1).coerceAtLeast(1)
         _uiState.update {
             it.copy(
                 tiles = game.tilesSnapshot(),
                 moves = newMoves,
                 canUndo = undoStack.isNotEmpty(),
                 canReplay = false,
+                nearComplete = near,
             )
         }
         persist()
@@ -206,6 +239,10 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         val wasIdle = !s.gameStarted
         val newMoves = s.moves + 1
         val won = game.isSolved()
+        val correct = game.correctlyPlacedCount()
+        val totalTiles = s.gridSize * s.gridSize - 1
+        val near = !won && correct >= (totalTiles - 1).coerceAtLeast(1)
+        val praise = if (won) null else nextPraiseForProgress(correct, totalTiles)
 
         _uiState.update {
             it.copy(
@@ -216,8 +253,10 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 hintMoveIndex = if (won) null else it.hintMoveIndex,
                 canUndo = !won && undoStack.isNotEmpty(),
                 canReplay = won && moveHistory.isNotEmpty(),
+                nearComplete = near,
             )
         }
+        if (praise != null) emitPraise(praise)
 
         if (wasIdle && !won) startTimer()
         if (won) {
@@ -452,6 +491,16 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.clear()
         undoStack.addAll(prefs.loadUndo())
         val won = prefs.loadWon() || game.isSolved()
+        val correct = game.correctlyPlacedCount()
+        val totalTiles = grid * grid - 1
+        praisedKinds.clear()
+        // Avoid replaying mid-game praise after restore.
+        if (correct >= ceil(totalTiles * 0.4).toInt()) praisedKinds += PraiseKind.Awesome
+        if (correct >= ceil(totalTiles * 0.7).toInt()) praisedKinds += PraiseKind.Excellent
+        if (correct >= (totalTiles - 1).coerceAtLeast(1)) praisedKinds += PraiseKind.Brilliant
+        if (won) praisedKinds += PraiseKind.Win
+        val sound = prefs.soundEnabled()
+        praiseSpeaker.setEnabled(sound)
         _uiState.value = PuzzleUiState(
             gridSize = grid,
             themeIndex = prefs.themeIndex().coerceIn(0, PuzzleThemes.COUNT - 1),
@@ -470,10 +519,12 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solvedByAutoSolve = prefs.loadAuto(),
             showTileNumbers = prefs.showTileNumbers(),
             showMoveHints = prefs.showMoveHints(),
+            soundEnabled = sound,
             hintMoveIndex = null,
             canUndo = !won && undoStack.isNotEmpty(),
             canReplay = won && moveHistory.isNotEmpty(),
             showIntro = !prefs.seenIntro(),
+            nearComplete = !won && correct >= (totalTiles - 1).coerceAtLeast(1),
         )
         if (!won) {
             refreshHint()
@@ -564,9 +615,54 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
                 isAutoSolving = false,
                 canUndo = false,
                 canReplay = moveHistory.isNotEmpty(),
+                nearComplete = false,
             )
         }
+        if (!fromAutoSolve) {
+            emitPraise(PraiseEvent(PraiseKind.Win))
+        }
         persist()
+    }
+
+    private fun nextPraiseForProgress(correct: Int, totalTiles: Int): PraiseEvent? {
+        if (totalTiles <= 0) return null
+        val awesomeAt = ceil(totalTiles * 0.4).toInt().coerceAtLeast(1)
+        val excellentAt = ceil(totalTiles * 0.7).toInt().coerceAtLeast(awesomeAt + 1)
+        val brilliantAt = (totalTiles - 1).coerceAtLeast(excellentAt)
+
+        val strongest = when {
+            correct >= brilliantAt && PraiseKind.Brilliant !in praisedKinds -> PraiseKind.Brilliant
+            correct >= excellentAt && PraiseKind.Excellent !in praisedKinds -> PraiseKind.Excellent
+            correct >= awesomeAt && PraiseKind.Awesome !in praisedKinds -> PraiseKind.Awesome
+            else -> return null
+        }
+        when (strongest) {
+            PraiseKind.Brilliant -> {
+                praisedKinds += PraiseKind.Awesome
+                praisedKinds += PraiseKind.Excellent
+                praisedKinds += PraiseKind.Brilliant
+            }
+            PraiseKind.Excellent -> {
+                praisedKinds += PraiseKind.Awesome
+                praisedKinds += PraiseKind.Excellent
+            }
+            PraiseKind.Awesome -> praisedKinds += PraiseKind.Awesome
+            PraiseKind.Win -> Unit
+        }
+        return PraiseEvent(strongest)
+    }
+
+    private fun emitPraise(event: PraiseEvent) {
+        praisedKinds += event.kind
+        praiseSpeaker.speak(event.kind)
+        praiseClearJob?.cancel()
+        _uiState.update { it.copy(praiseEvent = event) }
+        praiseClearJob = viewModelScope.launch {
+            delay(1_350)
+            _uiState.update { cur ->
+                if (cur.praiseEvent?.id == event.id) cur.copy(praiseEvent = null) else cur
+            }
+        }
     }
 
     private fun resumeTimerIfNeeded() {
@@ -601,6 +697,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             themeIndex = s.themeIndex,
             showTileNumbers = s.showTileNumbers,
             showMoveHints = s.showMoveHints,
+            soundEnabled = s.soundEnabled,
             galleryUri = s.galleryImageUri,
         )
         if (gameStartState.isEmpty() || s.tiles.isEmpty()) return

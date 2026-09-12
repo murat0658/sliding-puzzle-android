@@ -28,6 +28,16 @@ class PuzzleEngine(val gridSize: Int) {
         return true
     }
 
+    /** Count of tiles (excluding blank) sitting in their solved slot. */
+    fun correctlyPlacedCount(): Int {
+        var n = 0
+        for (i in tiles.indices) {
+            val v = tiles[i]
+            if (v != emptyValue && v == i) n++
+        }
+        return n
+    }
+
     fun emptyIndex(): Int = tiles.indexOf(emptyValue)
 
     fun tryMove(atIndex: Int): Boolean {

@@ -1,8 +1,13 @@
 package com.slidingpuzzle.app.ui.board
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -66,12 +71,31 @@ fun PuzzleBoard(
     } else null
     val proceduralThemeIndex = state.themeIndex - 3
     val haptics = LocalHapticFeedback.current
+    val nearTransition = rememberInfiniteTransition(label = "nearComplete")
+    val nearPulseRaw by nearTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(650, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "nearAlpha",
+    )
+    val nearPulse = if (state.nearComplete && !state.gameWon) nearPulseRaw else 0f
 
     Surface(
-        modifier = modifier,
+        modifier = if (nearPulse > 0f) {
+            modifier.border(
+                width = 3.dp,
+                color = MaterialTheme.colorScheme.secondary.copy(alpha = nearPulse),
+                shape = RoundedCornerShape(16.dp),
+            )
+        } else {
+            modifier
+        },
         shape = RoundedCornerShape(16.dp),
         tonalElevation = 2.dp,
-        shadowElevation = 6.dp,
+        shadowElevation = if (nearPulse > 0f) 10.dp else 6.dp,
         color = MaterialTheme.colorScheme.surface,
     ) {
         BoxWithConstraints(

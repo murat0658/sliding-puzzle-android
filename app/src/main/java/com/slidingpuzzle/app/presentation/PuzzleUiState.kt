@@ -18,6 +18,7 @@ data class PuzzleUiState(
     val solvedByAutoSolve: Boolean = false,
     val showTileNumbers: Boolean = true,
     val showMoveHints: Boolean = true,
+    val soundEnabled: Boolean = true,
     val hintMoveIndex: Int? = null,
     val canUndo: Boolean = false,
     val canReplay: Boolean = false,
@@ -28,6 +29,8 @@ data class PuzzleUiState(
     val showHardSolveDialog: Boolean = false,
     val hardSolveDialogSeen: Boolean = false,
     val solverMessage: String? = null,
+    val praiseEvent: PraiseEvent? = null,
+    val nearComplete: Boolean = false,
 ) {
     val inputLocked: Boolean get() = gameWon || isAutoSolving || isReplaying
 

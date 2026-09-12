@@ -203,8 +203,9 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                     header()
                     Spacer(modifier = Modifier.height(6.dp))
                     stats()
-                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.height(12.dp))
                     postWin()
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 PuzzleBoard(
                     state = state,
@@ -218,23 +219,23 @@ fun PuzzleScreen(viewModel: PuzzleViewModel) {
                 header()
                 Spacer(modifier = Modifier.height(6.dp))
                 stats()
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                ) {
-                    val side = minOf(maxWidth, maxHeight)
+                Spacer(modifier = Modifier.height(8.dp))
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    // Square board from width so tall phones don't inflate the board
+                    // into the leftover vertical space.
+                    val side = maxWidth
                     PuzzleBoard(
                         state = state,
                         galleryImage = galleryBitmap,
                         onTileClick = { idx -> viewModel.onTileClick(idx) },
                         modifier = Modifier
                             .size(side)
-                            .align(Alignment.Center),
+                            .align(Alignment.TopCenter),
                     )
                 }
+                Spacer(modifier = Modifier.height(12.dp))
                 postWin()
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
 

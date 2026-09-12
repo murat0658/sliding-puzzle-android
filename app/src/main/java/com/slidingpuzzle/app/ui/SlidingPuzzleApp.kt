@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slidingpuzzle.app.presentation.PuzzleViewModel
 import com.slidingpuzzle.app.ui.components.GameSettingsSheet
 import com.slidingpuzzle.app.ui.dialogs.ConfirmNewGameDialog
+import com.slidingpuzzle.app.ui.dialogs.IntroDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -204,6 +205,10 @@ fun SlidingPuzzleApp(viewModel: PuzzleViewModel) {
                 },
                 onDismiss = { pendingHomeReset = null },
             )
+        }
+
+        if (destination == AppDestination.Home && state.showIntro) {
+            IntroDialog(onDismiss = { viewModel.dismissIntro() })
         }
     }
 }

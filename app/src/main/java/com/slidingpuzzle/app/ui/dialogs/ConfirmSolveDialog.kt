@@ -12,14 +12,14 @@ fun ConfirmSolveDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Solve this puzzle?") },
+        title = { Text("Need a hand?") },
         text = {
             Text(
-                "The solver will finish the board for you. You can stop anytime and return to your own attempt.",
+                "The helper can finish this board for you. It won’t count as a personal clear. You can stop anytime and keep playing.",
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Solve") }
+            TextButton(onClick = onConfirm) { Text("Help me finish") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Keep playing") }

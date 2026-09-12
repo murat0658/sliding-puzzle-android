@@ -82,7 +82,7 @@ fun HomeScreen(
         2 -> "Hard"
         else -> "Normal"
     }
-    var showHowTo by remember { mutableStateOf(false) }
+    var showHowTo by remember { mutableStateOf(state.showIntro) }
     val movesLabel = if (state.moves == 1) "1 move" else "${state.moves} moves"
 
     Box(
@@ -167,6 +167,11 @@ fun HomeScreen(
                 )
             }
 
+            if (state.careerClears > 0) {
+                Spacer(modifier = Modifier.height(14.dp))
+                CareerStrip(state = state)
+            }
+
             Spacer(modifier = Modifier.height(18.dp))
             Text(
                 text = "Quick setup",
@@ -238,6 +243,63 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun CareerStrip(state: PuzzleUiState) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(
+                text = "Your bests",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                CareerStat(label = "Clears", value = state.careerClears.toString())
+                CareerStat(label = "Best score", value = state.careerBestScore?.toString() ?: "—")
+                CareerStat(
+                    label = "Best time",
+                    value = state.careerBestTimeSeconds?.let { formatElapsedGameTime(it) } ?: "—",
+                )
+                CareerStat(
+                    label = "Fewest moves",
+                    value = state.careerBestMoves?.toString() ?: "—",
+                )
+            }
+            state.careerBestStars?.let { stars ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Best rating: ${"★".repeat(stars)}${"☆".repeat(3 - stars)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CareerStat(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+        )
     }
 }
 

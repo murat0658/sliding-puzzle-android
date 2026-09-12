@@ -164,6 +164,7 @@ fun PuzzleScreen(
             if (showPlayActions) {
                 GameActionBar(
                     solveEnabled = !state.gameWon && !state.isAutoSolving && !state.isReplaying,
+                    solveUnlocked = state.solveAssistUnlocked,
                     showStop = state.isAutoSolving || state.isReplaying,
                     stopIsSkip = state.isReplaying,
                     onSolveClick = {

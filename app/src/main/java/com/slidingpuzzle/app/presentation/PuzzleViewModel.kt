@@ -137,7 +137,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solverMessage = null,
             praiseEvent = null,
             nearComplete = false,
-        )
+        ).withCareer()
         persist()
         refreshHint()
     }
@@ -581,7 +581,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             canReplay = won && moveHistory.isNotEmpty(),
             showIntro = !prefs.seenIntro(),
             nearComplete = !won && correct >= (totalTiles - 1).coerceAtLeast(1),
-        )
+        ).withCareer()
         if (!won) {
             refreshHint()
             resumeTimerIfNeeded()
@@ -676,6 +676,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         if (!fromAutoSolve) {
+            prefs.recordManualClear(score, stars, totalMoves, secs)
+            _uiState.update { it.withCareer() }
             emitPraise(PraiseEvent(PraiseKind.Win))
         }
         persist()
@@ -783,6 +785,17 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application) 
             solvedByAutoSolve = s.solvedByAutoSolve,
             history = moveHistory,
             undoStack = undoStack,
+        )
+    }
+
+    private fun PuzzleUiState.withCareer(): PuzzleUiState {
+        val career = prefs.loadCareer()
+        return copy(
+            careerClears = career.clears,
+            careerBestScore = career.bestScore,
+            careerBestStars = career.bestStars,
+            careerBestMoves = career.bestMoves,
+            careerBestTimeSeconds = career.bestTimeSeconds,
         )
     }
 }

@@ -39,6 +39,30 @@ class PuzzlePreferences(context: Context) {
         prefs.edit().putBoolean(KEY_INTRO, true).apply()
     }
 
+    fun loadCareer(): CareerStats = CareerStats(
+        clears = prefs.getInt(KEY_CLEARS, 0).coerceAtLeast(0),
+        bestScore = prefs.getInt(KEY_BEST_SCORE, -1).takeIf { it >= 0 },
+        bestStars = prefs.getInt(KEY_BEST_STARS, -1).takeIf { it in 1..3 },
+        bestMoves = prefs.getInt(KEY_BEST_MOVES, -1).takeIf { it > 0 },
+        bestTimeSeconds = prefs.getLong(KEY_BEST_TIME, -1L).takeIf { it >= 0L },
+    )
+
+    fun recordManualClear(score: Int, stars: Int, moves: Int, elapsedSeconds: Long) {
+        val current = loadCareer()
+        val nextClears = current.clears + 1
+        val nextScore = maxOf(score, current.bestScore ?: -1)
+        val nextStars = maxOf(stars, current.bestStars ?: 0)
+        val nextMoves = minOf(moves, current.bestMoves ?: Int.MAX_VALUE)
+        val nextTime = minOf(elapsedSeconds, current.bestTimeSeconds ?: Long.MAX_VALUE)
+        prefs.edit()
+            .putInt(KEY_CLEARS, nextClears)
+            .putInt(KEY_BEST_SCORE, nextScore)
+            .putInt(KEY_BEST_STARS, nextStars.coerceIn(1, 3))
+            .putInt(KEY_BEST_MOVES, nextMoves)
+            .putLong(KEY_BEST_TIME, nextTime)
+            .apply()
+    }
+
     fun saveGame(
         tiles: IntArray,
         startState: IntArray,
@@ -110,5 +134,20 @@ class PuzzlePreferences(context: Context) {
         const val KEY_AUTO = "auto"
         const val KEY_HISTORY = "history"
         const val KEY_UNDO = "undo"
+        const val KEY_CLEARS = "clears"
+        const val KEY_BEST_SCORE = "best_score"
+        const val KEY_BEST_STARS = "best_stars"
+        const val KEY_BEST_MOVES = "best_moves"
+        const val KEY_BEST_TIME = "best_time"
     }
+}
+
+data class CareerStats(
+    val clears: Int = 0,
+    val bestScore: Int? = null,
+    val bestStars: Int? = null,
+    val bestMoves: Int? = null,
+    val bestTimeSeconds: Long? = null,
+) {
+    val hasClears: Boolean get() = clears > 0
 }

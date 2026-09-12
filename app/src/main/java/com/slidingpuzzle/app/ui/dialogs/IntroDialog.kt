@@ -16,20 +16,20 @@ fun IntroDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("How to play") },
+        title = { Text("Welcome to Slide") },
         text = {
             Column {
-                Text("• Slide tiles into the empty space — tap or swipe.")
+                Text("Slide tiles into the empty space — tap or swipe.")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("• The small picture is your goal — tap it anytime.")
+                Text("The small picture is your goal. Peek anytime from the header.")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("• Hints and praise sounds are on by default. Change them in Settings.")
+                Text("Hints and praise sounds are on by default. Change them in Settings.")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("• Your progress is saved if you leave the app.")
+                Text("Your progress is saved if you leave. Finish puzzles yourself when you can — “Need a hand?” is there if you get stuck.")
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Let's play") }
+            TextButton(onClick = onDismiss) { Text("Let's go") }
         },
     )
 }

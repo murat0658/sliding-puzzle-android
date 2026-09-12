@@ -35,10 +35,22 @@ data class PuzzleUiState(
     val solverMessage: String? = null,
     val praiseEvent: PraiseEvent? = null,
     val nearComplete: Boolean = false,
+    val careerClears: Int = 0,
+    val careerBestScore: Int? = null,
+    val careerBestStars: Int? = null,
+    val careerBestMoves: Int? = null,
+    val careerBestTimeSeconds: Long? = null,
 ) {
     val inputLocked: Boolean get() = gameWon || isAutoSolving || isReplaying
 
     val isInProgress: Boolean get() = gameStarted && !gameWon && moves > 0
 
     val isSearchingSolution: Boolean get() = isAutoSolving && !isPlayingSolution
+
+    /** Soft-gate so Solve doesn't overshadow a real clear for new players. */
+    val solveAssistUnlocked: Boolean
+        get() {
+            val minMoves = if (gridSize >= 4) 8 else 5
+            return moves >= minMoves
+        }
 }

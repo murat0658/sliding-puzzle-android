@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -247,15 +246,18 @@ fun PuzzleScreen(
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    // Keep the board near the stats; leftover height sits above the action bar.
-                    val reserveForExtras = if (showPostWin) 220.dp else 48.dp
-                    val side = minOf(maxWidth, (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.78f))
+                    // Prefer a large board; post-win panel sits under it when needed.
+                    val reserveForExtras = if (showPostWin) 200.dp else 0.dp
+                    val side = minOf(
+                        maxWidth,
+                        (maxHeight - reserveForExtras).coerceAtLeast(maxWidth * 0.82f),
+                    )
                     Column(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
+                            .align(Alignment.Center)
+                            .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         PuzzleBoard(
                             state = state,
@@ -263,15 +265,9 @@ fun PuzzleScreen(
                             onTileClick = { idx -> viewModel.onTileClick(idx) },
                             modifier = Modifier.size(side),
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                         if (showPostWin) {
+                            Spacer(modifier = Modifier.height(12.dp))
                             postWin()
-                        } else {
-                            GoalCue(
-                                themeIndex = state.themeIndex,
-                                galleryImage = galleryBitmap,
-                                onClick = { showPeek = true },
-                            )
                         }
                     }
                 }
@@ -452,49 +448,6 @@ fun PuzzleScreen(
                 viewModel.nextPuzzle()
             },
         )
-    }
-}
-
-@Composable
-private fun GoalCue(
-    themeIndex: Int,
-    galleryImage: ImageBitmap?,
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(8.dp),
-                shadowElevation = 1.dp,
-            ) {
-                PuzzleCompleteImage(
-                    themeIndex = themeIndex,
-                    galleryImage = galleryImage,
-                    modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 8.dp,
-                    contentDescription = null,
-                )
-            }
-            Text(
-                text = "Tap to peek at the goal",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                modifier = Modifier.weight(1f),
-            )
-        }
     }
 }
 

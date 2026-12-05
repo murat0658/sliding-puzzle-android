@@ -19,17 +19,15 @@ fun IntroDialog(
         title = { Text("Welcome to Slide") },
         text = {
             Column {
-                Text("Slide tiles into the empty space — tap or swipe.")
+                Text("Tap or swipe a tile into the empty space.")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("The small picture is your goal. Peek anytime from the header.")
+                Text("Use the small picture up top to peek at the goal anytime.")
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Hints and praise sounds are on by default. Change them in Settings.")
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Your progress is saved if you leave. Finish puzzles yourself when you can — “Need a hand?” is there if you get stuck.")
+                Text("Your progress is saved automatically.")
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Let's go") }
+            TextButton(onClick = onDismiss) { Text("Let's play") }
         },
     )
 }

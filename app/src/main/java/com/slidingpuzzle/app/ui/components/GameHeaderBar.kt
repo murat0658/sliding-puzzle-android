@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Back + goal peek on the left; undo/settings on the right.
+ * Back + larger goal peek on the left; undo/settings on the right.
  * Title lives on the home screen so play chrome stays roomy.
  */
 @Composable
@@ -55,10 +55,10 @@ fun GameHeaderBar(
         }
         Surface(
             onClick = onPeekClick,
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.size(56.dp),
+            shape = RoundedCornerShape(14.dp),
             tonalElevation = 2.dp,
-            shadowElevation = 2.dp,
+            shadowElevation = 3.dp,
         ) {
             Box {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -71,9 +71,9 @@ fun GameHeaderBar(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(3.dp)
-                        .size(15.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                        .padding(1.5.dp),
+                        .size(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .padding(2.dp),
                 )
             }
         }

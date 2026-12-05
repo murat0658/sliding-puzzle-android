@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * New puzzle is primary. Solve assist is demoted and soft-gated.
+ * Play chrome stays quiet: board is primary.
+ * Help and new-puzzle are secondary actions of equal weight.
  */
 @Composable
 fun GameActionBar(
@@ -57,7 +57,7 @@ fun GameActionBar(
                     Text("Need a hand?")
                 }
             }
-            Button(
+            OutlinedButton(
                 onClick = onNewGameClick,
                 modifier = Modifier
                     .weight(1f)

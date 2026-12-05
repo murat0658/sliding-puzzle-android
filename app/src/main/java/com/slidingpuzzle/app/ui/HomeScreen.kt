@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,11 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -88,10 +89,10 @@ fun HomeScreen(
         2 -> "Hard"
         else -> "Normal"
     }
-    var showHowTo by remember { mutableStateOf(state.showIntro) }
+    var showHowTo by remember { mutableStateOf(false) }
     val movesLabel = if (state.moves == 1) "1 move" else "${state.moves} moves"
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(
@@ -102,21 +103,34 @@ fun HomeScreen(
                         MaterialTheme.colorScheme.background,
                     ),
                 ),
-            ),
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp)
+                .padding(top = 12.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Slide",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "Match the picture by sliding tiles",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
+                    )
+                }
                 FilledTonalIconButton(onClick = onOpenSettings) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
@@ -125,93 +139,76 @@ fun HomeScreen(
                 }
             }
 
-            Text(
-                text = "Slide",
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Slide tiles into place. Match the picture.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.78f)
                     .aspectRatio(1f),
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(24.dp),
                 tonalElevation = 3.dp,
-                shadowElevation = 8.dp,
+                shadowElevation = 6.dp,
             ) {
                 PuzzleCompleteImage(
                     themeIndex = state.themeIndex,
                     galleryImage = galleryBitmap,
                     modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 28.dp,
+                    cornerRadius = 24.dp,
                     contentDescription = "Current puzzle picture",
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "$pictureLabel · ${state.gridSize}×${state.gridSize} · $difficultyLabel",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onPickPhoto,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PhotoLibrary,
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (state.galleryImageUri != null) "Change your photo" else "Use your photo")
-            }
-            if (state.galleryImageUri != null) {
-                TextButton(onClick = onClearPhoto) {
-                    Text("Use a built-in picture")
+                TextButton(onClick = onPickPhoto) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (state.galleryImageUri != null) "Change photo" else "Use your photo")
+                }
+                if (state.galleryImageUri != null) {
+                    TextButton(onClick = onClearPhoto) {
+                        Text("Built-in")
+                    }
                 }
             }
 
             if (canContinue) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "In progress · $movesLabel · ${formatElapsedGameTime(state.elapsedSeconds)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                ) {
+                    Text(
+                        text = "In progress · $movesLabel · ${formatElapsedGameTime(state.elapsedSeconds)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            if (state.careerClears > 0) {
-                Spacer(modifier = Modifier.height(14.dp))
-                CareerStrip(state = state)
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            DailyCard(
-                clearedToday = state.dailyClearedToday,
-                streak = state.dailyStreak,
-                onDaily = onDaily,
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Quick setup",
+                text = "Board",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
             )
             GridSizeSection(
                 selectedSize = state.gridSize,
@@ -219,17 +216,69 @@ fun HomeScreen(
                 onSelect4 = onSelectGrid4,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             DifficultySection(
                 difficulty = state.difficulty,
                 onEasy = onEasy,
                 onNormal = onNormal,
                 onHard = onHard,
+                showCaption = false,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+            DailyCard(
+                clearedToday = state.dailyClearedToday,
+                streak = state.dailyStreak,
+                onDaily = onDaily,
+            )
 
+            if (state.careerClears > 0) {
+                Spacer(modifier = Modifier.height(12.dp))
+                CareerStrip(state = state)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            HowToPlayCard(
+                expanded = showHowTo,
+                onToggle = { showHowTo = !showHowTo },
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        HomeActionDock(
+            canContinue = canContinue,
+            gameWon = state.gameWon,
+            onContinue = onContinue,
+            onNewPuzzle = onNewPuzzle,
+            onPlay = onPlay,
+        )
+    }
+}
+
+@Composable
+private fun HomeActionDock(
+    canContinue: Boolean,
+    gameWon: Boolean,
+    onContinue: () -> Unit,
+    onNewPuzzle: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        tonalElevation = 4.dp,
+        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+        ) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
             if (canContinue) {
                 Button(
                     onClick = onContinue,
@@ -237,16 +286,14 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp),
                 ) {
-                    Text("Continue")
+                    Text("Continue puzzle")
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
                     onClick = onNewPuzzle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("New puzzle")
+                    Text("Start a new puzzle instead")
                 }
             } else {
                 Button(
@@ -255,25 +302,18 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp),
                 ) {
-                    Text(if (state.gameWon) "Play again" else "Play")
+                    Text(if (gameWon) "Play again" else "Play")
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 FilledTonalButton(
                     onClick = onNewPuzzle,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp),
+                        .heightIn(min = 48.dp),
                 ) {
-                    Text("Shuffle a new board")
+                    Text("Shuffle new board")
                 }
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-            HowToPlayCard(
-                expanded = showHowTo,
-                onToggle = { showHowTo = !showHowTo },
-            )
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -340,34 +380,38 @@ private fun DailyCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        tonalElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                text = "Today’s puzzle",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = when {
-                    clearedToday && streak > 1 -> "Cleared · $streak-day streak"
-                    clearedToday -> "Cleared for today"
-                    streak > 0 -> "Keep your $streak-day streak going"
-                    else -> "One shared 3×3 board for everyone today"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Today’s puzzle",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                    text = when {
+                        clearedToday && streak > 1 -> "Cleared · $streak-day streak"
+                        clearedToday -> "Cleared for today"
+                        streak > 0 -> "Keep your $streak-day streak"
+                        else -> "Shared 3×3 for everyone"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+                )
+            }
+            OutlinedButton(
                 onClick = onDaily,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = 40.dp),
             ) {
-                Text(if (clearedToday) "Play today’s again" else "Play today’s")
+                Text(if (clearedToday) "Again" else "Play")
             }
         }
     }
@@ -395,10 +439,10 @@ private fun HowToPlayCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -407,7 +451,7 @@ private fun HowToPlayCard(
             ) {
                 Text(
                     text = "How to play",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
@@ -416,9 +460,9 @@ private fun HowToPlayCard(
                 )
             }
             AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(top = 10.dp)) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
                     HowToLine("Tap or swipe a tile next to the empty space.")
-                    HowToLine("Peek the goal picture anytime from the header.")
+                    HowToLine("Peek the goal picture from the small preview.")
                     HowToLine("Hints and praise sounds help you along the way.")
                     HowToLine("Progress is saved if you leave the app.")
                 }

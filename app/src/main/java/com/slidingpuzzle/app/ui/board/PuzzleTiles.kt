@@ -76,17 +76,27 @@ fun EmptyTile(modifier: Modifier = Modifier) {
             .background(
                 brush = Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                     ),
                 ),
             )
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
+                width = 1.5.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
                 shape = TileCorner,
             ),
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    shape = CircleShape,
+                ),
+        )
+    }
 }
 
 @Composable
@@ -149,12 +159,12 @@ fun TileSegment(
                 text = "${pieceIndex + 1}",
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(3.dp)
-                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                    .padding(4.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 color = Color.White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelSmall,
             )
         }

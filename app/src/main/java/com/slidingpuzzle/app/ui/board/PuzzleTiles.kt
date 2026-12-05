@@ -10,15 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
@@ -39,21 +35,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slidingpuzzle.app.ui.artwork.drawPuzzleArtwork
 
-private val TileCorner = RoundedCornerShape(8.dp)
+internal val TileCorner = RoundedCornerShape(10.dp)
 
 enum class HintDirection { Left, Right, Up, Down }
 
 @Composable
-private fun hintPulseAlpha(): Float {
-    val infinite = rememberInfiniteTransition(label = "hintPulse")
+internal fun hintBreath(): Float {
+    val infinite = rememberInfiniteTransition(label = "hintBreath")
     val value by infinite.animateFloat(
-        initialValue = 0.55f,
+        initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(700, easing = FastOutSlowInEasing),
+            animation = tween(1_400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
-        label = "hintAlpha",
+        label = "hintBreathValue",
     )
     return value
 }
@@ -68,35 +64,45 @@ internal fun hintDirection(fromIndex: Int, emptyIndex: Int, gridSize: Int): Hint
     }
 }
 
+/** Soft destination marker — no icons, just a calm slot glow. */
 @Composable
-fun EmptyTile(modifier: Modifier = Modifier) {
+fun EmptyTile(
+    modifier: Modifier = Modifier,
+    hinted: Boolean = false,
+) {
+    val breath = if (hinted) hintBreath() else 0f
+    val outline = MaterialTheme.colorScheme.outline
+    val primary = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .clip(TileCorner)
+            .drawBehind {
+                if (hinted) {
+                    val glow = 0.12f + breath * 0.18f
+                    drawRoundRect(
+                        color = primary.copy(alpha = glow),
+                        cornerRadius = CornerRadius(10.dp.toPx()),
+                    )
+                }
+            }
             .background(
                 brush = Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
                     ),
                 ),
             )
             .border(
-                width = 1.5.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                width = if (hinted) 1.5.dp else 1.dp,
+                color = if (hinted) {
+                    primary.copy(alpha = 0.35f + breath * 0.35f)
+                } else {
+                    outline.copy(alpha = 0.4f)
+                },
                 shape = TileCorner,
             ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                    shape = CircleShape,
-                ),
-        )
-    }
+    )
 }
 
 @Composable
@@ -107,25 +113,46 @@ fun TileSegment(
     builtinPainter: Painter?,
     galleryImage: ImageBitmap?,
     showNumber: Boolean,
-    highlighted: Boolean,
     isHint: Boolean,
-    hintDirection: HintDirection?,
+    isDragging: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val row = pieceIndex / gridSize
     val col = pieceIndex % gridSize
-    val pulse = if (isHint) hintPulseAlpha() else 1f
-    val borderColor = when {
-        isHint -> MaterialTheme.colorScheme.primary.copy(alpha = pulse)
-        highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-        else -> Color.White.copy(alpha = 0.16f)
-    }
+    val breath = if (isHint) hintBreath() else 0f
+    val glowColor = MaterialTheme.colorScheme.primary
+
     Box(
         modifier = modifier
+            .drawBehind {
+                if (isHint) {
+                    val pad = 3.dp.toPx() + breath * 2.dp.toPx()
+                    val alpha = 0.22f + breath * 0.28f
+                    drawRoundRect(
+                        color = glowColor.copy(alpha = alpha * 0.55f),
+                        topLeft = Offset(-pad, -pad),
+                        size = Size(size.width + pad * 2, size.height + pad * 2),
+                        cornerRadius = CornerRadius(12.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = glowColor.copy(alpha = alpha),
+                        style = Stroke(width = 2.dp.toPx() + breath),
+                        cornerRadius = CornerRadius(10.dp.toPx()),
+                    )
+                }
+            }
             .clip(TileCorner)
             .border(
-                width = if (isHint) 3.dp else if (highlighted) 2.dp else 1.dp,
-                color = borderColor,
+                width = when {
+                    isDragging -> 2.dp
+                    isHint -> 1.5.dp
+                    else -> 1.dp
+                },
+                color = when {
+                    isDragging -> Color.White.copy(alpha = 0.55f)
+                    isHint -> glowColor.copy(alpha = 0.55f + breath * 0.35f)
+                    else -> Color.White.copy(alpha = 0.14f)
+                },
                 shape = TileCorner,
             )
             .drawWithCache {
@@ -159,37 +186,14 @@ fun TileSegment(
                 text = "${pieceIndex + 1}",
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(4.dp)
-                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                    .padding(5.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.labelSmall,
             )
-        }
-        if (isHint && hintDirection != null) {
-            val (alignment, icon) = when (hintDirection) {
-                HintDirection.Left -> Alignment.CenterStart to Icons.Rounded.KeyboardArrowLeft
-                HintDirection.Right -> Alignment.CenterEnd to Icons.Rounded.KeyboardArrowRight
-                HintDirection.Up -> Alignment.TopCenter to Icons.Rounded.KeyboardArrowUp
-                HintDirection.Down -> Alignment.BottomCenter to Icons.Rounded.KeyboardArrowDown
-            }
-            Box(
-                modifier = Modifier
-                    .align(alignment)
-                    .padding(4.dp)
-                    .size(22.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }

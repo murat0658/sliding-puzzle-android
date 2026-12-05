@@ -463,7 +463,7 @@ private fun HowToPlayCard(
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     HowToLine("Tap or swipe a tile next to the empty space.")
                     HowToLine("Peek the goal picture from the small preview.")
-                    HowToLine("Hints and praise sounds help you along the way.")
+                    HowToLine("A soft glow can nudge the next useful move.")
                     HowToLine("Progress is saved if you leave the app.")
                 }
             }

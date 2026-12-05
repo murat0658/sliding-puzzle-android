@@ -141,7 +141,7 @@ fun GameSettingsSheet(
             Spacer(modifier = Modifier.height(12.dp))
             SettingToggle(
                 title = "Move hints",
-                subtitle = "Glow and arrow on the next useful slide",
+                subtitle = "Soft glow nudges the next useful slide",
                 checked = showMoveHints,
                 onCheckedChange = onShowMoveHintsChange,
             )

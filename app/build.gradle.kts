@@ -11,7 +11,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.slidingpuzzle.app"
+        // Must be globally unique on Google Play.
+        applicationId = "com.muratkara.slidepuzzle"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
